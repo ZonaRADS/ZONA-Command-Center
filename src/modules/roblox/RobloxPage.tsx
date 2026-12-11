@@ -95,7 +95,7 @@ function Games({ onAdd }: { onAdd: () => void }) {
         if (!list.length) return null;
         return (
           <Panel key={role} title={role === 'owned' ? 'Your games' : 'Watched / competitor games'} padded={false}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Games">
               <table className="w-full text-[13px]">
                 <thead className="text-left text-xs text-faint">
                   <tr className="border-b border-line">

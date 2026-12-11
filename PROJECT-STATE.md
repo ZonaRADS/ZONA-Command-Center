@@ -6,7 +6,7 @@ Last updated: 2026-12-11 (v0.1.0, first autonomous build session).
 
 ## 1. Status in one paragraph
 
-The full application (front end, Worker API, D1 schema, sync engine, all modules in the directive) is built, type-checks, lints clean, and passes 76 unit/integration tests and 16 Playwright tests. It has **not** been deployed and the private GitHub repository does **not** exist yet, because the build environment had no Cloudflare credentials and could not create repositories in zona's GitHub account. The code is preserved as a git bundle. Roblox, GitHub and CoinGecko integrations are implemented against documented endpoints but were **not** called live (the build container's network blocks those hosts).
+The full application (front end, Worker API, D1 schema, sync engine, all modules in the directive) is built, type-checks, lints clean, and passes 76 unit/integration tests and 20 Playwright tests. It has **not** been deployed and the private GitHub repository does **not** exist yet, because the build environment had no Cloudflare credentials and could not create repositories in zona's GitHub account. The code is preserved as a git bundle. Roblox, GitHub and CoinGecko integrations are implemented against documented endpoints but were **not** called live (the build container's network blocks those hosts).
 
 ## 2. Classification legend
 
@@ -58,12 +58,13 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 | `npm run typecheck` (5 tsconfigs) | Pass |
 | `npm run lint` | 0 problems |
 | `npm test` (Vitest) | 6 files, 76 tests passed |
-| `npx playwright test` | 16 passed: static-desktop 4 (incl. encrypted backup restore), static-iphone 3 (Chromium iPhone 15 Pro **emulation**), cloud 3 (cross-device sync, conflict resolution, headers; real Worker + local D1, dev bypass), screenshots 6 |
+| `npx playwright test` | 20 passed: static-desktop 6 (incl. encrypted backup restore, axe audit dark + light), static-iphone 5 (incl. axe audit) (Chromium iPhone 15 Pro **emulation**), cloud 3 (cross-device sync, conflict resolution, headers; real Worker + local D1, dev bypass), screenshots 6 |
 | `wrangler deploy --dry-run` | Bundles: 768 KiB / 145 KiB gzip |
 | Lighthouse 12.8.2, local preview, first-run screen, mobile | Perf 97, A11y 100, Best practices 100, LCP 2.3 s, CLS 0, TBT 0 |
 | Lighthouse, desktop | 100 / 100 / 100, LCP 0.6 s |
 | `npm audit` (all and `--omit=dev`) | 0 vulnerabilities |
 | Secret scan of repo and `dist/` | No secrets; only secret *names* in help text |
+| axe-core 4.x WCAG 2.2 A/AA, 20 pages × dark/light × desktop/iPhone emulation | 0 violations (automated checks only; not a full manual audit) |
 
 Not measured: Lighthouse on the signed-in dashboard, INP on real interaction, production edge latency, physical iPhone, Windows Edge install.
 
@@ -82,6 +83,7 @@ Progress 2026-12-11 14:26 UTC: Cloudflare D1 `zona` created and migrated, worker
 - `deploy.ps1` is untested; manual steps in INSTALLATION.md are the fallback.
 - Single-owner design: no multi-user support, by intent.
 - IndexedDB on device is not encrypted at rest (relies on OS device encryption).
+- Cloud E2E tests (two browser contexts + local Worker) are slightly flaky: 2 failures in 42 repeated runs on 2026-12-11 (cause not captured; rerun passed). Investigate with `npx playwright test --project=cloud --repeat-each 5`.
 - Repo keeps only 1440×900 and 390×844 screenshots; others regenerate with `npx playwright test --project=screenshots`.
 
 ## 7. Next recommended work (priority order)
@@ -95,4 +97,4 @@ Progress 2026-12-11 14:26 UTC: Cloudflare D1 `zona` created and migrated, worker
 
 Paste this into a new Claude Code session with the repository attached:
 
-> You are continuing ZONA Personal Command Center. Read AGENTS.md, then PROJECT-STATE.md, ARCHITECTURE.md and SECURITY.md before changing anything. Run `npm ci && npm run check` and `npx playwright test` to confirm the baseline (expect 76 unit tests and 16 E2E tests passing). Respect the constraints: $0 budget, no paid services or trials, no secrets in the repo, real mode starts empty, demo mode stays isolated, never claim unverified results. Work through "Next recommended work" in PROJECT-STATE.md in order, commit in small checkpoints, and update PROJECT-STATE.md and CHANGELOG.md at the end.
+> You are continuing ZONA Personal Command Center. Read AGENTS.md, then PROJECT-STATE.md, ARCHITECTURE.md and SECURITY.md before changing anything. Run `npm ci && npm run check` and `npx playwright test` to confirm the baseline (expect 76 unit tests and 20 E2E tests passing). Respect the constraints: $0 budget, no paid services or trials, no secrets in the repo, real mode starts empty, demo mode stays isolated, never claim unverified results. Work through "Next recommended work" in PROJECT-STATE.md in order, commit in small checkpoints, and update PROJECT-STATE.md and CHANGELOG.md at the end.

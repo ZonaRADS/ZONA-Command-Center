@@ -172,7 +172,7 @@ export default function TrackerPage({ params }: { params: Record<string, string>
           ) : null}
 
           <Panel title="Entries" padded={false}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Entries">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-faint">

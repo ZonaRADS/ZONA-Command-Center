@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { finishOnboarding, go, watchErrors } from './helpers';
+import { enterRealMode, go, watchErrors } from './helpers';
 
 /**
  * Two independent browser contexts act as two devices against the same Worker + D1.
@@ -11,8 +11,7 @@ test('a task created on one device syncs to another device through the Worker', 
   const a = await deviceA.newPage();
   const errorsA = watchErrors(a);
   await a.goto('/');
-  await a.getByText('Open my command center').click();
-  if (await a.getByText(/Step 1 of/).isVisible({ timeout: 5000 }).catch(() => false)) await finishOnboarding(a);
+  await enterRealMode(a);
   await go(a, '/tasks');
   const input = a.getByPlaceholder(/Add a task/);
   await input.fill(title);
@@ -24,9 +23,8 @@ test('a task created on one device syncs to another device through the Worker', 
   const deviceB = await browser.newContext({ baseURL, serviceWorkers: 'block' });
   const b = await deviceB.newPage();
   await b.goto('/');
-  await b.getByText('Open my command center').click();
   // Settings (including "onboarded") sync too, so device B may skip onboarding.
-  if (await b.getByText(/Step 1 of/).isVisible({ timeout: 4000 }).catch(() => false)) await finishOnboarding(b);
+  await enterRealMode(b);
   await go(b, '/tasks');
   await expect(b.getByText(title)).toBeVisible({ timeout: 15000 });
 
@@ -46,8 +44,7 @@ async function openDevice(browser: Browser, baseURL: string | undefined) {
   const ctx = await browser.newContext({ baseURL, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.goto('/');
-  await page.getByText('Open my command center').click();
-  if (await page.getByText(/Step 1 of/).isVisible({ timeout: 4000 }).catch(() => false)) await finishOnboarding(page);
+  await enterRealMode(page);
   return { ctx, page };
 }
 

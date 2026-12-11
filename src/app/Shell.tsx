@@ -103,7 +103,7 @@ function Sidebar() {
       aria-label="Primary"
     >
       <div className={cn('flex h-14 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
-        <Link to="/" className="flex items-center gap-2.5" aria-label="ZONA home">
+        <Link to="/" className="flex items-center gap-2.5" aria-label={collapsed ? 'ZONA home' : undefined}>
           <Logo size={26} />
           {!collapsed ? <Wordmark /> : null}
         </Link>
@@ -113,7 +113,7 @@ function Sidebar() {
           type="button"
           onClick={openPalette}
           className={cn('flex h-8 w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[12.5px] text-faint transition-colors hover:border-line-strong hover:text-muted', collapsed && 'justify-center px-0')}
-          aria-label="Search and commands"
+          aria-label={collapsed ? 'Search and commands' : undefined}
         >
           <Search size={14} />
           {!collapsed ? (
@@ -248,7 +248,7 @@ function MobileTabBar({ onMore }: { onMore: () => void }) {
             type="button"
             aria-label="Quick add"
             onClick={() => openQuickAdd()}
-            className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-accent text-[#0d0b16] shadow-[0_6px_20px_-6px_var(--z-accent)] transition-transform active:scale-95 [[data-theme=light]_&]:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-accent text-on-accent shadow-[0_6px_20px_-6px_var(--z-accent)] transition-transform active:scale-95"
           >
             <Plus size={22} strokeWidth={2.4} />
           </button>

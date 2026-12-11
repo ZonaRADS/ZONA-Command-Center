@@ -280,7 +280,7 @@ function Alerts() {
       {active.length === 0 ? (
         <EmptyState compact icon={CheckCircle2} title="Nothing needs you right now" body="Budgets, bills, deadlines and alerts are all clear." />
       ) : (
-        <div className="max-h-[300px] divide-y divide-line overflow-y-auto">
+        <div className="max-h-[300px] divide-y divide-line overflow-y-auto" tabIndex={0} role="region" aria-label="Items needing attention">
           {active.slice(0, 8).map((i) => (
             <InsightRow key={i.key} i={i} onOpen={() => i.link && navigate(i.link)} />
           ))}
@@ -526,7 +526,7 @@ function RobloxGames() {
       ) : error && !data ? (
         <div className="p-5 text-xs text-neg">{error}</div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Live game stats">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.05em] text-faint">

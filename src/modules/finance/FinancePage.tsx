@@ -179,7 +179,7 @@ function Overview() {
         </Panel>
         <Panel title="Next 30 days" subtitle={`${upcoming.length} scheduled`} padded={false}>
           {upcoming.length ? (
-            <ul className="max-h-[300px] divide-y divide-line overflow-y-auto">
+            <ul className="max-h-[300px] divide-y divide-line overflow-y-auto" tabIndex={0} aria-label="Scheduled in the next 30 days">
               {upcoming.slice(0, 20).map((u) => (
                 <li key={u.recurringId + u.date} className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                   <div className="min-w-0">

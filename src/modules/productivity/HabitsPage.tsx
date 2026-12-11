@@ -151,7 +151,7 @@ function HabitCard({ habit: h, logs, ref_, onEdit }: { habit: WithId<Habit>; log
           </div>
         </dl>
         <div className="min-w-0 overflow-x-auto">
-          <div className="grid grid-flow-col grid-rows-7 gap-[3px]" role="grid" aria-label={`${h.name}: last ${WEEKS} weeks`}>
+          <div className="grid grid-flow-col grid-rows-7 gap-1" role="group" aria-label={`${h.name}: last ${WEEKS} weeks`}>
             {[...Array(WEEKS * 7)].map((_, i) => {
               const d = addDays(start, i);
               const future = d > ref_;
@@ -165,7 +165,7 @@ function HabitCard({ habit: h, logs, ref_, onEdit }: { habit: WithId<Habit>; log
                   title={`${formatDate(d)}${isDone ? ' · done' : scheduled ? '' : ' · not scheduled'}`}
                   aria-label={`${formatDate(d)} ${isDone ? 'done' : 'not done'}`}
                   onClick={() => toggleHabit(h.id, d, logs)}
-                  className={cn('h-3.5 w-3.5 rounded-[3px] transition-transform enabled:hover:scale-125', future ? 'opacity-0' : !isDone && (scheduled ? 'bg-raised' : 'bg-raised/40'))}
+                  className={cn('h-5 w-5 rounded-[4px] transition-transform enabled:hover:scale-110', future ? 'opacity-0' : !isDone && (scheduled ? 'bg-raised' : 'bg-raised/40'))}
                   style={isDone ? { background: color } : undefined}
                 />
               );

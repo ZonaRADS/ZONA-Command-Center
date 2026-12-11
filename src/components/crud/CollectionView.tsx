@@ -173,7 +173,7 @@ export function CollectionView<T>(props: CollectionViewProps<T>) {
         <>
           {/* Desktop table */}
           <div className="panel-flat hidden overflow-hidden md:block">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Records">
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-line">
@@ -376,7 +376,7 @@ export function CsvImportDialog({ open, onClose, collection, fields, plural, def
             <span className="num font-medium text-fg">{valid.length}</span> of {records.length} rows are valid
             {records.length !== valid.length ? ' (rows missing required fields will be skipped)' : ''}.
           </div>
-          <div className="overflow-x-auto rounded-md border border-line">
+          <div className="overflow-x-auto rounded-md border border-line" tabIndex={0} role="region" aria-label="Preview">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-line text-left text-faint">

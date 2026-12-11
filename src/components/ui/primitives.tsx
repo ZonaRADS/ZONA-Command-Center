@@ -12,7 +12,7 @@ type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-accent text-[#0d0b16] font-semibold hover:brightness-110 active:brightness-95 shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_1px_2px_rgb(0_0_0/0.3)] [[data-theme=light]_&]:text-white',
+    'bg-accent text-on-accent font-semibold hover:brightness-110 active:brightness-95 shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_1px_2px_rgb(0_0_0/0.3)]',
   secondary: 'bg-raised text-fg border border-line hover:border-line-strong hover:bg-overlay active:bg-press',
   ghost: 'text-muted hover:text-fg hover:bg-hover active:bg-press',
   subtle: 'bg-accent-soft text-accent hover:bg-[color-mix(in_srgb,var(--z-accent)_18%,transparent)]',
@@ -60,11 +60,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export const IconButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, 'children'> & { label: string; icon: IconType; badge?: number | boolean }>(
   function IconButton({ label, icon: Icon, size = 'md', variant = 'ghost', className, badge, ...rest }, ref) {
     const dim = { xs: 'h-7 w-7', sm: 'h-8 w-8', md: 'h-9 w-9', lg: 'h-11 w-11' }[size];
+    const count = typeof badge === 'number' ? (badge > 9 ? '9+' : String(badge)) : '';
     return (
       <button
         ref={ref}
         type="button"
-        aria-label={label}
+        aria-label={count ? `${label} ${count}` : label}
         title={label}
         className={cn(
           'relative inline-flex shrink-0 items-center justify-center rounded-md transition-colors duration-150 active:scale-95 disabled:opacity-40',
@@ -76,8 +77,8 @@ export const IconButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, 'child
       >
         <Icon size={size === 'xs' ? 14 : size === 'lg' ? 20 : 17} aria-hidden />
         {badge ? (
-          <span className="absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-accent px-1 text-[9.5px] font-bold text-[#0d0b16] ring-2 ring-base">
-            {typeof badge === 'number' ? (badge > 9 ? '9+' : badge) : ''}
+          <span className="absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-accent px-1 text-[9.5px] font-bold text-on-accent ring-2 ring-base">
+            {count}
           </span>
         ) : null}
       </button>
@@ -298,7 +299,7 @@ export function Progress({ value, tone = 'accent', className, label, height = 6 
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}
-      aria-label={label}
+      aria-label={label ?? 'Progress'}
     >
       <div className="h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-quint)]" style={{ width: `${v * 100}%`, background: color }} />
     </div>

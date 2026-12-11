@@ -38,3 +38,17 @@ export async function finishOnboarding(page: Page) {
   }
   throw new Error('Onboarding did not finish');
 }
+
+/**
+ * Enters real mode from the welcome screen and finishes onboarding if it appears.
+ * Waits for one of the two outcomes (onboarding or app shell) instead of sampling visibility once,
+ * because synced settings can arrive just after first render.
+ */
+export async function enterRealMode(page: Page) {
+  await page.getByText('Open my command center').click();
+  const onboarding = page.getByText(/Step 1 of/);
+  const shell = page.getByRole('main');
+  await expect(onboarding.or(shell).first()).toBeVisible({ timeout: 15000 });
+  if (await onboarding.isVisible()) await finishOnboarding(page);
+  await expect(shell).toBeVisible();
+}

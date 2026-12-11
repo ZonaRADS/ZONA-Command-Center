@@ -117,12 +117,13 @@ export default function CalendarPage() {
                     onClick={() => setSelected(d)}
                     onDoubleClick={() => setEditing({ kind: 'event', id: null, date: d })}
                     className={cn('min-h-[64px] border-b border-r border-line p-1.5 text-left align-top transition-colors hover:bg-hover sm:min-h-[96px]', !inMonth && 'bg-base/40 text-faint', selected === d && 'bg-accent-soft')}
-                    aria-label={`${formatDate(d)}: ${list.length} items`}
+                    aria-pressed={selected === d}
                   >
-                    <div className={cn('num mb-1 flex h-6 w-6 items-center justify-center rounded-full text-[12px]', d === ref && 'bg-accent font-semibold text-[#0b0d12]')}>{parseISO(d).d}</div>
+                    <span className="sr-only">{`${formatDate(d)}, ${list.length} ${list.length === 1 ? 'item' : 'items'}: `}</span>
+                    <div className={cn('num mb-1 flex h-6 w-6 items-center justify-center rounded-full text-[12px]', d === ref && 'bg-accent font-semibold text-on-accent')}>{parseISO(d).d}</div>
                     <div className="hidden flex-col gap-0.5 sm:flex">
                       {list.slice(0, 3).map((it) => (
-                        <span key={it.key} className="truncate rounded px-1 text-[11px] leading-[18px]" style={{ background: `color-mix(in srgb, ${it.color} 18%, transparent)`, color: it.color }}>
+                        <span key={it.key} className="truncate rounded px-1 text-[11px] leading-[18px]" style={{ background: `color-mix(in srgb, ${it.color} 13%, transparent)`, color: `color-mix(in srgb, ${it.color} 55%, var(--z-fg))` }}>
                           {it.time ? `${it.time} ` : ''}
                           {it.title}
                         </span>

@@ -117,7 +117,7 @@ function Portfolio() {
             </>
           }
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Holdings">
             <table className="w-full text-[13px]">
               <thead className="text-left text-xs text-faint">
                 <tr className="border-b border-line">

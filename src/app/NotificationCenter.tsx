@@ -31,7 +31,7 @@ export function dismissInsight(key: string) {
 export function InsightRow({ i, onOpen, onDismiss, unread }: { i: Insight; onOpen?: () => void; onDismiss?: () => void; unread?: boolean }) {
   return (
     <div className="group relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-hover">
-      <span className={cn('mt-[7px] h-2 w-2 shrink-0 rounded-full', SEVERITY_STYLE[i.severity].dot)} aria-label={SEVERITY_STYLE[i.severity].label} />
+      <span className={cn('mt-[7px] h-2 w-2 shrink-0 rounded-full', SEVERITY_STYLE[i.severity].dot)} role="img" aria-label={SEVERITY_STYLE[i.severity].label} />
       <button type="button" className="min-w-0 flex-1 text-left" onClick={onOpen}>
         <div className={cn('text-[13.5px] leading-snug', unread ? 'font-semibold text-fg' : 'font-medium text-fg/90')}>{i.title}</div>
         {i.body ? <div className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{i.body}</div> : null}

@@ -6,10 +6,15 @@
 - E2E: encrypted backup round-trip (wrong passphrase rejected, replace-restore, persistence after reload).
 - E2E: concurrent edits on two devices raise a conflict; the chosen version wins on both devices.
 - Production D1 database id in `wrangler.jsonc`.
+- E2E: axe-core WCAG 2.2 A/AA audit of all 20 pages in dark and light themes, desktop and iPhone emulation.
 
 ### Fixed
 - Accessibility: form labels, hints and errors were not programmatically linked to their inputs; every
   control inside a `Field` is now named by its label (`aria-labelledby`) and described by its hint/error.
+- Contrast: secondary ("faint") text and light-theme status colours raised to at least 4.5:1; text on
+  accent uses a theme token (white in light theme); calendar chips blend user colours toward the text colour.
+- Unnamed progress bars, an ARIA attribute on a plain element, label/visible-text mismatches, keyboard
+  access to scrollable tables, habit heatmap cells enlarged to meet the 24 px target size.
 
 ## 0.1.0 — 2026-12-11 (initial build, not yet deployed)
 
