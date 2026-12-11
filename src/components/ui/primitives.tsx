@@ -421,7 +421,7 @@ export function Segmented<T extends string>({
   label?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex shrink-0 rounded-md border border-line bg-base p-0.5', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('inline-flex shrink-0 self-start rounded-md border border-line bg-base p-0.5', className)}>
       {options.map((o) => {
         const active = o.value === value;
         const Icon = o.icon;

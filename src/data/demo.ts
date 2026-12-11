@@ -464,7 +464,7 @@ export function seedDemo(store: RecordStore) {
         { key: 'revenue', label: 'Revenue', type: 'currency' },
         { key: 'videos', label: 'Videos published', type: 'number' },
       ],
-      derived: [{ key: 'rpm', label: 'RPM ($ per 1k views)', expr: 'round(revenue / 100 / views * 1000, 2)' }],
+      derived: [{ key: 'rpm', label: 'RPM ($ per 1k views)', expr: 'round(revenue / views * 1000, 2)' }],
       target: { field: 'videos', value: 4, period: 'month', agg: 'sum' },
       chartField: 'subs',
       chartAgg: 'max',

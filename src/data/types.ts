@@ -654,6 +654,8 @@ export interface TrackerField {
   unit?: string;
 }
 
+export type TrackerAgg = 'sum' | 'avg' | 'count' | 'max' | 'min' | 'last';
+
 export interface Tracker {
   name: string;
   workspace: string;
@@ -661,9 +663,9 @@ export interface Tracker {
   color?: string;
   fields: TrackerField[];
   derived: { key: string; label: string; expr: string }[];
-  target?: { field: string; value: number; period: 'day' | 'week' | 'month'; agg: 'sum' | 'avg' | 'count' | 'max' };
+  target?: { field: string; value: number; period: 'day' | 'week' | 'month'; agg: TrackerAgg };
   chartField?: string;
-  chartAgg?: 'sum' | 'avg' | 'count' | 'max';
+  chartAgg?: TrackerAgg;
 }
 
 export interface TrackerEntry {

@@ -193,3 +193,36 @@ export function goalStatus(g: Pick<Goal, 'startValue' | 'currentValue' | 'target
   else pace = 'behind';
   return { progress, expected, pace, remaining, neededPer30 };
 }
+
+/**
+ * Best-effort current pay period. Weekly/biweekly periods end the day before the next payday when one is set
+ * (payroll lag varies by employer, so this is labeled an estimate in the UI). Semimonthly uses 1–15 / 16–end,
+ * monthly uses the calendar month.
+ */
+export function currentPayPeriod(e: Pick<Employer, 'payFrequency' | 'nextPayDate'>, ref: ISODate): { start: ISODate; end: ISODate } {
+  if (e.payFrequency === 'semimonthly') {
+    const day = Number(ref.slice(8, 10));
+    const ym = ref.slice(0, 8);
+    if (day <= 15) return { start: `${ym}01`, end: `${ym}15` };
+    const y = Number(ref.slice(0, 4));
+    const m = Number(ref.slice(5, 7));
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { start: `${ym}16`, end: `${ym}${String(last).padStart(2, '0')}` };
+  }
+  if (e.payFrequency === 'monthly') {
+    const y = Number(ref.slice(0, 4));
+    const m = Number(ref.slice(5, 7));
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { start: `${ref.slice(0, 8)}01`, end: `${ref.slice(0, 8)}${String(last).padStart(2, '0')}` };
+  }
+  const len = e.payFrequency === 'weekly' ? 7 : 14;
+  if (e.nextPayDate) {
+    // Walk the anchor so that ref falls inside (end-len, end].
+    let end = addDays(e.nextPayDate, -1);
+    while (end < ref) end = addDays(end, len);
+    while (addDays(end, -len) >= ref) end = addDays(end, -len);
+    return { start: addDays(end, -len + 1), end };
+  }
+  const start = startOfWeek(ref);
+  return { start: e.payFrequency === 'weekly' ? start : addDays(start, -7), end: addDays(start, 6) };
+}
