@@ -9,7 +9,7 @@ import { PIPELINE_STAGES, STAGE_LABELS, breakEven, dailyRevenue, linearForecast,
 import { AreaChart, BarChart } from '@/components/charts';
 import { CollectionView, type Column } from '@/components/crud/CollectionView';
 import { RecordDialog } from '@/components/crud/fields';
-import { Badge, Button, EmptyState, IconButton, Kpi, Money, Notice, PageHeader, Panel, Progress, StatRow, Tabs } from '@/components/ui/primitives';
+import { Badge, Button, EmptyState, IconButton, Kpi, Money, Notice, PageHeader, Panel, Progress, Stat, Tabs } from '@/components/ui/primitives';
 import { Field, MoneyInput, Select } from '@/components/ui/form';
 import { openQuickAdd } from '@/app/QuickAdd';
 import { setQuery, useLocation } from '@/app/router';
@@ -186,14 +186,14 @@ function Overview({ biz }: { biz?: WithId<Business> }) {
           <Panel title="Pipeline" subtitle="Open sales by stage">
             <div className="grid grid-cols-2 gap-3">
               {PIPELINE_STAGES.map((s) => (
-                <StatRow key={s} label={`${STAGE_LABELS[s]} (${pipe[s].count})`} value={<Money value={pipe[s].value} noCents />} />
+                <Stat key={s} label={`${STAGE_LABELS[s]} (${pipe[s].count})`} value={<Money value={pipe[s].value} noCents />} />
               ))}
             </div>
           </Panel>
           <Panel title="Invoices">
             <div className="grid grid-cols-2 gap-3">
-              <StatRow label={`Outstanding (${inv.count})`} value={<Money value={inv.outstanding} noCents />} />
-              <StatRow label="Overdue" value={<Money value={inv.overdue} noCents className={inv.overdue ? 'text-neg' : ''} />} />
+              <Stat label={`Outstanding (${inv.count})`} value={<Money value={inv.outstanding} noCents />} />
+              <Stat label="Overdue" value={<Money value={inv.overdue} noCents className={inv.overdue ? 'text-neg' : ''} />} />
             </div>
           </Panel>
           {lowStock.length ? (
@@ -209,7 +209,7 @@ function Overview({ biz }: { biz?: WithId<Business> }) {
             {Object.entries(pl.expensesByCategory)
               .sort((a, b) => b[1] - a[1])
               .map(([k, v]) => (
-                <StatRow key={k} label={BIZ_EXPENSE_LABELS[k as keyof typeof BIZ_EXPENSE_LABELS] ?? k} value={<Money value={v} noCents />} />
+                <Stat key={k} label={BIZ_EXPENSE_LABELS[k as keyof typeof BIZ_EXPENSE_LABELS] ?? k} value={<Money value={v} noCents />} />
               ))}
           </div>
         </Panel>
@@ -383,15 +383,15 @@ function Tools({ bizId }: { bizId: string }) {
           <Field label="Variable cost per unit"><MoneyInput value={cost} onChange={setCost} /></Field>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <StatRow label="Break-even units" value={be.units === null ? 'Price must exceed cost' : formatNumber(be.units)} />
-          <StatRow label="Break-even revenue" value={<Money value={be.revenue} noCents />} />
+          <Stat label="Break-even units" value={be.units === null ? 'Price must exceed cost' : formatNumber(be.units)} />
+          <Stat label="Break-even revenue" value={<Money value={be.revenue} noCents />} />
         </div>
       </Panel>
       <Panel title="Pricing & margin" icon={Target}>
         <div className="grid grid-cols-3 gap-3">
-          <StatRow label="Contribution / unit" value={<Money value={(price ?? 0) - (cost ?? 0)} />} />
-          <StatRow label="Gross margin" value={price ? formatPercent(((price ?? 0) - (cost ?? 0)) / price, 1) : '—'} />
-          <StatRow label="Markup" value={cost ? formatPercent(((price ?? 0) - cost) / cost, 0) : '—'} />
+          <Stat label="Contribution / unit" value={<Money value={(price ?? 0) - (cost ?? 0)} />} />
+          <Stat label="Gross margin" value={price ? formatPercent(((price ?? 0) - (cost ?? 0)) / price, 1) : '—'} />
+          <Stat label="Markup" value={cost ? formatPercent(((price ?? 0) - cost) / cost, 0) : '—'} />
         </div>
         <p className="mt-4 text-xs text-faint">Margin = (price − cost) ÷ price. Markup = (price − cost) ÷ cost. Uses the inputs on the left.</p>
       </Panel>

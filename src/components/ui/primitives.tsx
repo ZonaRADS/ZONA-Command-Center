@@ -531,6 +531,17 @@ export function StatRow({ label, value, hint, className }: { label: ReactNode; v
   );
 }
 
+/** Vertical label/value pair for metric grids. */
+export function Stat({ label, value, hint, className }: { label: ReactNode; value: ReactNode; hint?: ReactNode; className?: string }) {
+  return (
+    <div className={cn('min-w-0 rounded-lg bg-base/60 px-3 py-2.5 ring-1 ring-line', className)}>
+      <div className="truncate text-[11.5px] font-medium text-faint">{label}</div>
+      <div className="num mt-0.5 truncate text-[15px] font-semibold text-fg">{value}</div>
+      {hint ? <div className="mt-0.5 truncate text-[11px] text-faint">{hint}</div> : null}
+    </div>
+  );
+}
+
 export function Notice({ tone = 'info', icon: Icon, children, className }: { tone?: Tone; icon?: IconType; children: ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-start gap-2.5 rounded-md px-3 py-2.5 text-[12.5px] leading-relaxed ring-1 ring-inset', badgeTones[tone], className)}>

@@ -3,7 +3,7 @@
  * relative to today so charts always look current. Never persisted or synced.
  */
 import type { RobloxGameStats, RobloxSeriesPoint } from '@shared/protocol';
-import { type ISODate, addDays, addMonths, startOfMonth, today, weekday } from '@/lib/dates';
+import { type ISODate, addDays, addMonths, getOwnerTimeZone, startOfMonth, today, weekday } from '@/lib/dates';
 import { computeNetWorth, snapshotFrom } from '@/domain/wealth';
 import { DEFAULT_CATEGORIES } from '@/domain/finance';
 import type { RecordStore } from './store';
@@ -28,12 +28,19 @@ const DEMO_GAMES = [
 ];
 
 /** Concurrent players with a daily cycle (peaks ~19:00 local), weekend lift and gentle growth. */
+let ownerFmt: Intl.DateTimeFormat | null = null;
+/** Hour (fractional) and weekday in the owner's time zone, so demo curves match chart labels. */
+function ownerClock(t: number): { hour: number; dow: number } {
+  ownerFmt ??= new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', weekday: 'short', hourCycle: 'h23', timeZone: getOwnerTimeZone() });
+  const parts = ownerFmt.formatToParts(t);
+  const get = (k: string) => parts.find((p) => p.type === k)?.value ?? '0';
+  return { hour: Number(get('hour')) + Number(get('minute')) / 60, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday')) };
+}
+
 function ccu(base: number, t: number, seed: number): number {
   const r = rng(Math.floor(t / 300_000) + seed);
-  const d = new Date(t);
-  const hour = d.getHours() + d.getMinutes() / 60;
+  const { hour, dow } = ownerClock(t);
   const daily = 0.55 + 0.45 * Math.cos(((hour - 19) / 24) * 2 * Math.PI);
-  const dow = d.getDay();
   const weekend = dow === 0 || dow === 6 ? 1.22 : 1;
   const growth = 1 + ((t - Date.now()) / (180 * 86400_000)) * 0.35;
   return Math.max(0, Math.round(base * daily * weekend * Math.max(0.3, growth) * (0.93 + r() * 0.14)));
@@ -69,7 +76,8 @@ export function demoRobloxSummary() {
     const day = demoRobloxHistory(g.universeId, '24h').map((p) => p.playing);
     const week = demoRobloxHistory(g.universeId, '7d').map((p) => p.playing);
     const playing = ccu(g.base, now, seed);
-    const peakToday = Math.max(...day.slice(-Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 5) || -1), playing);
+    const sinceMidnight = Math.max(1, Math.ceil((ownerClock(now).hour * 60) / 5));
+    const peakToday = Math.max(...day.slice(-sinceMidnight), playing);
     return {
       universeId: g.universeId,
       placeId: g.placeId,

@@ -6,7 +6,7 @@ import type { Account, Transaction } from '@/data/types';
 import { accountBalances, isLiability } from '@/domain/finance';
 import { compoundGrowth, debtPayoff, financialIndependence, incomeChange, largePurchase } from '@/domain/calculators';
 import { AreaChart } from '@/components/charts';
-import { Money, Notice, Panel, Segmented, StatRow } from '@/components/ui/primitives';
+import { Money, Notice, Panel, Segmented, Stat } from '@/components/ui/primitives';
 import { Field, MoneyInput, NumberInput } from '@/components/ui/form';
 import { useFmt } from '@/modules/common';
 import { useNetWorth } from './WealthPage';
@@ -86,9 +86,9 @@ function Growth() {
         <Field label="Years"><NumberInput value={y} onChange={setY} min={1} max={60} /></Field>
       </div>
       <div className="my-4 grid grid-cols-3 gap-3">
-        <StatRow label="Final balance" value={<Money value={last.balance} noCents />} />
-        <StatRow label="You contribute" value={<Money value={last.contributed} noCents />} />
-        <StatRow label="Growth" value={<Money value={last.growth} noCents className="text-pos" />} />
+        <Stat label="Final balance" value={<Money value={last.balance} noCents />} />
+        <Stat label="You contribute" value={<Money value={last.contributed} noCents />} />
+        <Stat label="Growth" value={<Money value={last.growth} noCents className="text-pos" />} />
       </div>
       <GrowthChart data={data} />
     </Panel>
@@ -129,9 +129,9 @@ function Debt() {
       ) : (
         <>
           <div className="my-4 grid grid-cols-3 gap-3">
-            <StatRow label="Debt-free in" value={`${Math.floor(plan.months / 12)}y ${plan.months % 12}m`} />
-            <StatRow label="Total interest" value={<Money value={plan.totalInterest} noCents />} />
-            <StatRow label={`vs ${strategy === 'avalanche' ? 'snowball' : 'avalanche'}`} value={other.months === null ? '—' : <Money value={other.totalInterest - plan.totalInterest} sign noCents />} hint="interest difference" />
+            <Stat label="Debt-free in" value={`${Math.floor(plan.months / 12)}y ${plan.months % 12}m`} />
+            <Stat label="Total interest" value={<Money value={plan.totalInterest} noCents />} />
+            <Stat label={`vs ${strategy === 'avalanche' ? 'snowball' : 'avalanche'}`} value={other.months === null ? '—' : <Money value={other.totalInterest - plan.totalInterest} sign noCents />} hint="interest difference" />
           </div>
           <AreaChart data={plan.schedule} x={(p) => `Month ${p.month}`} series={[{ key: 'r', label: 'Remaining', value: (p) => p.remaining, color: 'var(--z-neg)', area: true }]} formatY={fmt.axis} formatX={(l) => l.replace('Month ', 'M')} height={200} />
           <ol className="mt-3 flex flex-col gap-1 text-[13px]">
@@ -167,9 +167,9 @@ function Fi() {
         <Field label="Withdrawal rate %"><NumberInput value={swr} onChange={setSwr} step={0.1} /></Field>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <StatRow label="FI number" value={<Money value={res.fiNumber} noCents />} />
-        <StatRow label="Progress" value={formatPercent(res.progress, 1)} />
-        <StatRow label="Years to FI" value={res.years === null ? '50+' : res.years.toFixed(1)} />
+        <Stat label="FI number" value={<Money value={res.fiNumber} noCents />} />
+        <Stat label="Progress" value={formatPercent(res.progress, 1)} />
+        <Stat label="Years to FI" value={res.years === null ? '50+' : res.years.toFixed(1)} />
       </div>
     </Panel>
   );
@@ -190,9 +190,9 @@ function Purchase() {
         <Field label="Return if invested %"><NumberInput value={ret} onChange={setRet} step={0.1} /></Field>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <StatRow label="Still needed" value={<Money value={res.gap} noCents />} />
-        <StatRow label="Months to save" value={res.monthsToSave === null ? '—' : String(res.monthsToSave)} />
-        <StatRow label="If invested for 10y" value={<Money value={res.futureValueIfInvested} noCents />} hint={<>Opportunity cost <Money value={res.opportunityCost} noCents /></>} />
+        <Stat label="Still needed" value={<Money value={res.gap} noCents />} />
+        <Stat label="Months to save" value={res.monthsToSave === null ? '—' : String(res.monthsToSave)} />
+        <Stat label="If invested for 10y" value={<Money value={res.futureValueIfInvested} noCents />} hint={<>Opportunity cost <Money value={res.opportunityCost} noCents /></>} />
       </div>
     </Panel>
   );
@@ -211,9 +211,9 @@ function Income() {
         <Field label="Effective tax rate %" hint="Your own estimate"><NumberInput value={rate} onChange={setRate} step={0.5} /></Field>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <StatRow label="Gross change" value={<Money value={res.deltaGross} sign noCents />} hint={res.pct !== null ? formatPercent(res.pct, 1, true) : undefined} />
-        <StatRow label="Estimated net / year" value={<Money value={res.deltaNet} sign noCents />} />
-        <StatRow label="Estimated net / month" value={<Money value={res.monthlyNet} sign noCents />} />
+        <Stat label="Gross change" value={<Money value={res.deltaGross} sign noCents />} hint={res.pct !== null ? formatPercent(res.pct, 1, true) : undefined} />
+        <Stat label="Estimated net / year" value={<Money value={res.deltaNet} sign noCents />} />
+        <Stat label="Estimated net / month" value={<Money value={res.monthlyNet} sign noCents />} />
       </div>
     </Panel>
   );
@@ -233,8 +233,8 @@ function Projection() {
         <Field label="Years"><NumberInput value={years} onChange={setYears} min={1} max={50} /></Field>
       </div>
       <div className="my-4 grid grid-cols-2 gap-3">
-        <StatRow label="Today" value={<Money value={nw.netWorth} noCents />} />
-        <StatRow label={`In ${years ?? 0} years (estimate)`} value={<Money value={data.at(-1)!.balance} noCents />} />
+        <Stat label="Today" value={<Money value={nw.netWorth} noCents />} />
+        <Stat label={`In ${years ?? 0} years (estimate)`} value={<Money value={data.at(-1)!.balance} noCents />} />
       </div>
       <GrowthChart data={data} />
     </Panel>
