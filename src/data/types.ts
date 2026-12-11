@@ -60,6 +60,8 @@ export interface Settings {
   activeDashboardId?: string;
   /** Live prices widget symbols (market data only). */
   watchlist?: { symbol: string; kind: 'crypto' | 'stock' }[];
+  /** Auto-categorization: payee text contains `match` → category. First match wins. */
+  categoryRules?: { match: string; categoryId: string }[];
 }
 
 export interface DashboardWidget {

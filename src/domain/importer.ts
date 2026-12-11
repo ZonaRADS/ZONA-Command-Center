@@ -151,7 +151,7 @@ export function amountIsUnsigned(body: string[][], map: ColumnMap): boolean {
 export function buildImportRows(
   body: string[][],
   o: ImportOptions,
-  ctx: { existing: WithId<Transaction>[]; categoryFor: (payee: string, csvCategory: string | undefined) => string | undefined; batchId: string },
+  ctx: { existing: WithId<Transaction>[]; categoryFor: (payee: string, csvCategory: string | undefined, kind: Transaction['kind']) => string | undefined; batchId: string },
 ): ImportRow[] {
   const { map } = o;
   if (map.date === undefined || (map.amount === undefined && map.debit === undefined && map.credit === undefined)) return [];
@@ -188,7 +188,7 @@ export function buildImportRows(
 
     const kind: Transaction['kind'] = signed > 0 ? (liability ? 'refund' : 'income') : 'expense';
     const csvCat = map.category !== undefined ? (r[map.category] ?? '').trim() : undefined;
-    const tx = withHash({ ...base, kind, categoryId: ctx.categoryFor(payee, csvCat) });
+    const tx = withHash({ ...base, kind, categoryId: ctx.categoryFor(payee, csvCat, kind) });
     // A transfer already recorded from the card side covers this checking row.
     const coveredByTransfer =
       kind === 'expense' && ctx.existing.some((t) => t.kind === 'transfer' && t.accountId === o.accountId && t.amount === amount && near(t.date, date, 3));

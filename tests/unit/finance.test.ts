@@ -78,3 +78,25 @@ describe('opening balance date', () => {
     expect(accountBalances([a], txs).get('chk')).toBe(48469);
   });
 });
+
+describe('category rules', () => {
+  it('matches payee text case-insensitively, first rule wins', async () => {
+    const { ruleCategory } = await import('@/domain/finance');
+    const rules = [{ match: 'starbucks', categoryId: 'dining' }, { match: 'STAR', categoryId: 'other' }];
+    expect(ruleCategory('STARBUCKS #1234 SEATTLE', rules)).toBe('dining');
+    expect(ruleCategory('Star Market', rules)).toBe('other');
+    expect(ruleCategory('Shell', rules)).toBeUndefined();
+  });
+
+  it('only categorizes uncategorized rows whose direction fits the category', async () => {
+    const { ruleMatches } = await import('@/domain/finance');
+    const kinds: Record<string, 'income' | 'expense'> = { dining: 'expense', pay: 'income' };
+    const txs = [
+      { id: 'a', date: '2026-12-01', kind: 'expense', amount: 500, accountId: 'chk', payee: 'STARBUCKS' },
+      { id: 'b', date: '2026-12-01', kind: 'expense', amount: 500, accountId: 'chk', payee: 'STARBUCKS', categoryId: 'x' },
+      { id: 'c', date: '2026-12-01', kind: 'income', amount: 500, accountId: 'chk', payee: 'STARBUCKS refund?' },
+      { id: 'd', date: '2026-12-01', kind: 'transfer', amount: 500, accountId: 'chk', payee: 'STARBUCKS' },
+    ] as (Transaction & { id: string })[];
+    expect(ruleMatches(txs, [{ match: 'starbucks', categoryId: 'dining' }], (id) => kinds[id])).toEqual([{ id: 'a', categoryId: 'dining' }]);
+  });
+});

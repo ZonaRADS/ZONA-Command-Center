@@ -1,3 +1,4 @@
+import { QUICK_ADD_ITEMS } from '@/app/QuickAdd';
 import { LivePrices } from './LivePricesWidget';
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
 import {
@@ -23,6 +24,7 @@ import {
   ShoppingBag,
   Sparkles,
   Target,
+  Timer,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -245,14 +247,16 @@ function GoalProgressKpi() {
 }
 
 // ── Panel widgets ───────────────────────────────────────────────────────────
+const BRIEFING_ACTIONS = QUICK_ADD_ITEMS.filter((q) => q.id === 'transaction' || q.id === 'task' || q.id === 'note').map((q) => ({ id: q.id, label: `Add ${q.label.toLowerCase()}`, icon: q.icon }));
+
 function Briefing() {
   const d = useDash();
   const lines = dailyBriefing(d.data, d.ref);
   const greet = greetingFor(d.settings.timeZone);
   return (
-    <Panel className="relative overflow-hidden">
+    <Panel className="relative overflow-hidden" bodyClassName="flex flex-1 flex-col">
       <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-accent opacity-[0.08] blur-3xl" />
-      <div className="relative">
+      <div className="relative flex flex-1 flex-col">
         <div className="eyebrow mb-2 flex items-center gap-1.5">
           <Sparkles size={12} className="text-accent" /> Daily briefing · {formatDate(d.ref, 'long')}
         </div>
@@ -269,6 +273,21 @@ function Briefing() {
         ) : (
           <p className="mt-2 text-[13.5px] text-muted">Your briefing builds itself from your accounts, tasks, calendar, businesses and games. Add a few records to see it come alive.</p>
         )}
+        <div className="mt-auto flex flex-wrap gap-2 pt-5">
+          {BRIEFING_ACTIONS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => openQuickAdd(a.id)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-base/60 px-3 text-[12.5px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-fg"
+            >
+              <a.icon size={13} aria-hidden /> {a.label}
+            </button>
+          ))}
+          <button type="button" onClick={() => navigate('/time')} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-base/60 px-3 text-[12.5px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-fg">
+            <Timer size={13} aria-hidden /> Start focus
+          </button>
+        </div>
       </div>
     </Panel>
   );

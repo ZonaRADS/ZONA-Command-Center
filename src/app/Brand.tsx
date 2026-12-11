@@ -31,7 +31,7 @@ export function Wordmark({ subtitle = true }: { subtitle?: boolean }) {
   return (
     <span className="flex flex-col leading-none">
       <span className="text-[15px] font-semibold tracking-[0.22em] text-fg">ZONA</span>
-      {subtitle ? <span className="mt-1 text-[9.5px] font-medium uppercase tracking-[0.14em] text-faint">Personal Command Center</span> : null}
+      {subtitle ? <span className="mt-1 whitespace-nowrap text-[9.5px] font-medium uppercase tracking-[0.12em] text-faint">Command Center</span> : null}
     </span>
   );
 }

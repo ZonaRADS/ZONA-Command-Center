@@ -5,7 +5,8 @@ import { formatDate, formatDateTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { store, uid, useCollection } from '@/data/store';
 import type { Account, Transaction, WithId } from '@/data/types';
-import { LIQUID_KINDS, isLiability, normalizePayee } from '@/domain/finance';
+import { LIQUID_KINDS, isLiability, normalizePayee, ruleCategory } from '@/domain/finance';
+import { useSettings } from '@/data/settings';
 import { type AmountSign, type ColumnMap, type ImportCol, type ImportRow, IMPORT_COL_LABEL, amountIsUnsigned, buildImportRows, detectFormat, flipDirection, importBatches, statementAdjustment, statementBalance } from '@/domain/importer';
 import { Badge, Button, Money, Notice, Panel, Segmented, Switch } from '@/components/ui/primitives';
 import { confirm, toast } from '@/components/ui/overlay';
@@ -27,6 +28,7 @@ export function ImportTab() {
   const accounts = useCollection<Account>('accounts').filter((a) => !a.archived);
   const existing = useCollection<Transaction>('transactions');
   const cats = useCategoryMap();
+  const rules = useSettings().categoryRules;
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState('');
   const [table, setTable] = useState<string[][]>([]);
@@ -87,10 +89,14 @@ export function ImportTab() {
       {
         existing,
         batchId,
-        categoryFor: (payee, csvCat) => (csvCat ? catByName.get(csvCat.toLowerCase()) : undefined) ?? payeeCats.get(normalizePayee(payee)),
+        categoryFor: (payee, csvCat, kind) => {
+          const want = kind === 'income' ? 'income' : 'expense';
+          const fits = (id: string | undefined) => (id && cats.get(id)?.kind === want ? id : undefined);
+          return fits(ruleCategory(payee, rules)) ?? fits(csvCat ? catByName.get(csvCat.toLowerCase()) : undefined) ?? fits(payeeCats.get(normalizePayee(payee)));
+        },
       },
     );
-  }, [body, map, account, effectiveSign, reverse, datePref, paymentFromId, existing, batchId, payeeCats, catByName]);
+  }, [body, map, account, effectiveSign, reverse, datePref, paymentFromId, existing, batchId, payeeCats, catByName, rules, cats]);
 
   const included = (r: ImportRow) => !!r.tx && !r.unassignedPayment && (overrides[r.idx] ?? !r.duplicate);
   const selected = rows.filter(included);

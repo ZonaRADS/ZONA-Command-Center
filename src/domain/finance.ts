@@ -341,3 +341,33 @@ export const DEFAULT_CATEGORIES: (Category & { id: string })[] = [
 export function cadenceToDays(c: Cadence): number {
   return { daily: 1, weekly: 7, biweekly: 14, monthly: 30, quarterly: 91, yearly: 365 }[c];
 }
+
+export interface CategoryRule {
+  match: string;
+  categoryId: string;
+}
+
+/** First rule whose text appears in the payee (case- and spacing-insensitive) wins. */
+export function ruleCategory(payee: string | undefined, rules: CategoryRule[] | undefined): string | undefined {
+  if (!payee || !rules?.length) return undefined;
+  const p = payee.toLowerCase().replace(/\s+/g, ' ');
+  for (const r of rules) {
+    const m = r.match.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (m && p.includes(m)) return r.categoryId;
+  }
+  return undefined;
+}
+
+/** Uncategorized income/expense/refund transactions a rule set would categorize, with the category each gets. */
+export function ruleMatches<T extends Transaction & { id: string }>(txs: T[], rules: CategoryRule[] | undefined, kindOf: (categoryId: string) => 'income' | 'expense' | undefined): { id: string; categoryId: string }[] {
+  const out: { id: string; categoryId: string }[] = [];
+  for (const t of txs) {
+    if (t.categoryId || t.splits?.length || (t.kind !== 'income' && t.kind !== 'expense' && t.kind !== 'refund')) continue;
+    const c = ruleCategory(t.payee, rules);
+    if (!c) continue;
+    // Only apply a category that fits the direction (refunds use expense categories).
+    const want = t.kind === 'income' ? 'income' : 'expense';
+    if (kindOf(c) === want) out.push({ id: t.id, categoryId: c });
+  }
+  return out;
+}

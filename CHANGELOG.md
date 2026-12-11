@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Finance → Categories: auto-categorize rules ("payee contains … → category"), used by CSV import
+  and applicable to existing uncategorized transactions (direction-aware, with confirmation).
+- Daily briefing: quick actions (add transaction, task, note; start focus).
 - Dashboard **Live prices** widget: crypto streams on every trade from Coinbase's public WebSocket
   (Kraken fallback, auto-reconnect, paused while hidden); stocks polled every 20 s through the Worker
   with an optional free `FINNHUB_API_KEY`. Watchlist of up to 8 symbols, synced in settings.
