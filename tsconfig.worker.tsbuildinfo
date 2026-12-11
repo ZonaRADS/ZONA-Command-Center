@@ -1,0 +1,1 @@
+{"root":["./worker/auth.ts","./worker/http.ts","./worker/index.ts","./worker/integrations.ts","./worker/roblox.ts","./worker/sync.ts","./shared/protocol.ts"],"version":"6.0.3"}

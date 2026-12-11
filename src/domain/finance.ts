@@ -392,3 +392,32 @@ export function topMerchants(txs: Transaction[], range: DateRange, limit = 8): M
   }
   return [...m.values()].filter((x) => x.total > 0).sort((a, b) => b.total - a.total).slice(0, limit);
 }
+
+export interface TransferPair {
+  outId: string;
+  inId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  amount: Minor;
+  date: ISODate;
+}
+
+/**
+ * Likely moves between your own accounts that were recorded as an expense on one account and
+ * income on another (same amount, within `days`). Each transaction is used at most once.
+ */
+export function findTransferPairs<T extends Transaction & { id: string }>(txs: T[], days = 3): TransferPair[] {
+  const incomes = txs.filter((t) => t.kind === 'income').sort((a, b) => a.date.localeCompare(b.date));
+  const used = new Set<string>();
+  const out: TransferPair[] = [];
+  const expenses = txs.filter((t) => t.kind === 'expense').sort((a, b) => a.date.localeCompare(b.date));
+  for (const e of expenses) {
+    const match = incomes.find(
+      (i) => !used.has(i.id) && i.accountId !== e.accountId && i.amount === e.amount && Math.abs(Date.parse(i.date) - Date.parse(e.date)) <= days * 86400000,
+    );
+    if (!match) continue;
+    used.add(match.id);
+    out.push({ outId: e.id, inId: match.id, fromAccountId: e.accountId, toAccountId: match.accountId, amount: e.amount, date: e.date });
+  }
+  return out;
+}

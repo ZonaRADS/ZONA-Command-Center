@@ -90,7 +90,7 @@ function Overview() {
   const spending = useMemo(() => [...spendingByCategory(txs, range)].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), [txs, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
   const upcoming = useMemo(() => upcomingRecurring(recurring, ref, 30), [recurring, ref]);
   const merchants = useMemo(() => topMerchants(txs, range), [txs, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
-  const largest = useMemo(() => txs.filter((t) => t.kind === 'expense' && t.date >= range.start && t.date <= range.end).sort((a, b) => b.amount - a.amount).slice(0, 6), [txs, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
+  const largest = useMemo(() => txs.filter((t) => t.kind === 'expense' && t.date >= range.start && t.date <= range.end).sort((a, b) => b.amount - a.amount).slice(0, 6), [txs, range.start, range.end]);
   const forecast = useMemo(() => forecastBalance(liquid, recurring, ref, 60), [liquid, recurring, ref]);
   const totals = monthlyRecurringTotals(recurring);
   const lowPoint = forecast.reduce((m, p) => (p.balance < m.balance ? p : m), forecast[0] ?? { date: ref, balance: liquid });

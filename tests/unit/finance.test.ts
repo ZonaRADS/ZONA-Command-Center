@@ -120,3 +120,17 @@ describe('top merchants', () => {
     ]);
   });
 });
+
+describe('transfer pairs', () => {
+  it('pairs an expense and an income of the same amount on different accounts within 3 days', async () => {
+    const { findTransferPairs } = await import('@/domain/finance');
+    const txs = [
+      { id: 'e1', ...tx({ kind: 'expense', amount: 20000, accountId: 'chk', date: '2026-12-01' }) },
+      { id: 'i1', ...tx({ kind: 'income', amount: 20000, accountId: 'sav', date: '2026-12-02' }) },
+      { id: 'e2', ...tx({ kind: 'expense', amount: 20000, accountId: 'chk', date: '2026-12-20' }) }, // no partner
+      { id: 'i2', ...tx({ kind: 'income', amount: 5000, accountId: 'chk', date: '2026-12-02' }) }, // same account
+      { id: 'e3', ...tx({ kind: 'expense', amount: 5000, accountId: 'chk', date: '2026-12-02' }) },
+    ];
+    expect(findTransferPairs(txs)).toEqual([{ outId: 'e1', inId: 'i1', fromAccountId: 'chk', toAccountId: 'sav', amount: 20000, date: '2026-12-01' }]);
+  });
+});

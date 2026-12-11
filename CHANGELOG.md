@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Finance → Import: "Possible transfers between your accounts" pairs money leaving one account with the same amount arriving in another within 3 days; one click combines them into a transfer (no longer counted as spending and income), or dismiss with "Not a transfer".
 - Finance overview: "Where the money went" (top merchants, refunds netted) and largest purchases.
 - Investments: crypto holdings stream live prices (Coinbase feed) while the page is open, with
   "Save live prices" to store them for portfolio value and net worth.

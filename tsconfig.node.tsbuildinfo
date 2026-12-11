@@ -1,0 +1,1 @@
+{"root":["./vite.config.ts","./vitest.config.ts","./playwright.config.ts","./scripts/vite-sw-plugin.ts","./tests/e2e/a11y.spec.ts","./tests/e2e/backup.spec.ts","./tests/e2e/cloud.spec.ts","./tests/e2e/helpers.ts","./tests/e2e/import.spec.ts","./tests/e2e/live-prices.spec.ts","./tests/e2e/screenshots.spec.ts","./tests/e2e/static.spec.ts"],"version":"6.0.3"}

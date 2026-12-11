@@ -62,6 +62,8 @@ export interface Settings {
   watchlist?: { symbol: string; kind: 'crypto' | 'stock' }[];
   /** Auto-categorization: payee text contains `match` → category. First match wins. */
   categoryRules?: { match: string; categoryId: string }[];
+  /** Suggested transfer pairs the owner said are not transfers ("outId:inId"). */
+  notTransferPairs?: string[];
 }
 
 export interface DashboardWidget {
