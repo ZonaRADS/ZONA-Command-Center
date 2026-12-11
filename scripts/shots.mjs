@@ -1,3 +1,4 @@
+/* global history, dispatchEvent, PopStateEvent */
 // Visual check helper: opens the built app in demo mode and captures screenshots.
 // Usage: node scripts/shots.mjs [baseUrl] [outDir] [routes(comma)] [viewports(comma, e.g. 1440x900,390x844)]
 import { chromium } from '@playwright/test';

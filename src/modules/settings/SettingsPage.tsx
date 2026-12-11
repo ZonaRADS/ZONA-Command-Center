@@ -268,7 +268,7 @@ function Security() {
   const addPasskey = async () => {
     setBusy('add');
     try {
-      const { challengeId, options } = await api.post<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>('/api/auth/register/options');
+      const { challengeId, options } = await api.post<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>('/api/auth/register/options', {});
       const response = await startRegistration({ optionsJSON: options });
       await api.post('/api/auth/register/verify', { challengeId, response, deviceName: navigator.platform || 'This device' });
       toast('Passkey added', { tone: 'success' });

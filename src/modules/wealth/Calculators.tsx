@@ -109,8 +109,8 @@ function Debt() {
   const [budget, setBudget] = useState<number | null>(null);
   const [strategy, setStrategy] = useState<'avalanche' | 'snowball'>('avalanche');
   const b = budget ?? minTotal + 20000;
-  const plan = useMemo(() => debtPayoff(debts, b, strategy), [debts, b, strategy]); // eslint-disable-line react-hooks/exhaustive-deps
-  const other = useMemo(() => debtPayoff(debts, b, strategy === 'avalanche' ? 'snowball' : 'avalanche'), [debts, b, strategy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => debtPayoff(debts, b, strategy), [debts, b, strategy]);  
+  const other = useMemo(() => debtPayoff(debts, b, strategy === 'avalanche' ? 'snowball' : 'avalanche'), [debts, b, strategy]);  
   const fmt = useFmt();
 
   if (!debts.length) return <Panel title="Debt payoff" icon={CreditCard}><Notice tone="pos">No card or loan balances found in Finance. Add liability accounts to plan a payoff.</Notice></Panel>;

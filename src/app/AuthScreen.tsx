@@ -56,14 +56,10 @@ export function AuthScreen({ setupRequired, message }: { setupRequired: boolean;
     setBusy(true);
     setError(null);
     try {
-      const { challengeId, options } = await api.post<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>('/api/auth/register/options');
+      const proof = kind === 'setup' ? { setupToken: token.trim() } : { linkCode: token.trim() };
+      const { challengeId, options } = await api.post<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>('/api/auth/register/options', proof);
       const response = await startRegistration({ optionsJSON: options });
-      await api.post('/api/auth/register/verify', {
-        challengeId,
-        response,
-        deviceName: deviceLabel(),
-        ...(kind === 'setup' ? { setupToken: token.trim() } : { linkCode: token.trim() }),
-      });
+      await api.post('/api/auth/register/verify', { challengeId, response, deviceName: deviceLabel(), ...proof });
       setPrefs({ lastAuthenticated: true });
       await afterSignIn();
     } catch (e) {

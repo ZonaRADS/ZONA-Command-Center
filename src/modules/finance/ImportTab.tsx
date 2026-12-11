@@ -114,7 +114,7 @@ export function ImportTab() {
       seen.push(tx);
       return { idx, tx, duplicate, include: overrides[idx] ?? !duplicate };
     });
-  }, [body, map, accountId, sign, datePref, existing, payeeCats, catByName, overrides]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [body, map, accountId, sign, datePref, existing, payeeCats, catByName, overrides]);  
 
   const selected = rows.filter((r) => r.tx && r.include);
   const dupes = rows.filter((r) => r.duplicate).length;

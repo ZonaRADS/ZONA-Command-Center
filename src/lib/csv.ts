@@ -1,7 +1,7 @@
 /** RFC 4180 CSV parsing/serialization without dependencies. */
 
 export function parseCsv(text: string, delimiter?: string): string[][] {
-  const src = text.replace(/^﻿/, '');
+  const src = text.replace(/^\uFEFF/, '');
   const delim = delimiter ?? detectDelimiter(src);
   const rows: string[][] = [];
   let row: string[] = [];

@@ -141,15 +141,25 @@ async function createSession(env: Env, request: Request, credentialId: string | 
 }
 
 /** Decides whether the caller may enrol a new passkey. */
-async function enrolmentAllowed(env: Env, request: Request, setupToken: unknown, linkCode: unknown): Promise<boolean> {
+async function enrolmentAllowed(env: Env, request: Request, setupToken: unknown, linkCode: unknown, consume = true): Promise<boolean> {
   if (typeof setupToken === 'string' && setupToken.length > 0) {
     if (!(await rateLimit(env, `setup:${clientIp(request)}`, 10, 60 * 60 * 1000))) throw new HttpError(429, 'rate_limited');
     if (!env.SETUP_TOKEN || env.SETUP_TOKEN.length < 16) return false;
+    // The setup token only enrols the very first passkey. Afterwards new devices need a link code
+    // from a signed-in device, so a leaked setup token cannot be used to take over the account.
+    if ((await credentialCount(env)) > 0) return false;
     return safeEqual(setupToken, env.SETUP_TOKEN);
   }
   if (typeof linkCode === 'string' && linkCode.length > 0) {
     if (!(await rateLimit(env, `link:${clientIp(request)}`, 10, 10 * 60 * 1000))) throw new HttpError(429, 'rate_limited');
     const normalized = linkCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (!consume) {
+      // Pre-check for the options step; the code is only spent when the passkey is actually verified.
+      const valid = await env.DB.prepare('SELECT 1 AS ok FROM link_codes WHERE code_hash = ?1 AND used = 0 AND expires_at > ?2')
+        .bind(await sha256Hex(normalized), Date.now())
+        .first();
+      return valid !== null;
+    }
     const row = await env.DB.prepare(
       'UPDATE link_codes SET used = 1 WHERE code_hash = ?1 AND used = 0 AND expires_at > ?2 RETURNING code_hash',
     )
@@ -176,6 +186,9 @@ export async function handleAuth(env: Env, request: Request, path: string): Prom
 
   if (path === '/api/auth/register/options' && method === 'POST') {
     if (!(await rateLimit(env, `regopt:${clientIp(request)}`, 20, 10 * 60 * 1000))) throw new HttpError(429, 'rate_limited');
+    const optBody = await readJson<{ setupToken?: unknown; linkCode?: unknown }>(request, 4 * 1024).catch(() => ({}) as { setupToken?: unknown; linkCode?: unknown });
+    // Gate the options step too, so unauthenticated callers can't list credential ids or mint challenges.
+    if (!(await enrolmentAllowed(env, request, optBody.setupToken, optBody.linkCode, false))) throw new HttpError(403, 'enrolment_not_allowed');
     const rp = relyingParty(env, request);
     const existing = await env.DB.prepare('SELECT id, transports FROM credentials').all<{ id: string; transports: string | null }>();
     const options = await generateRegistrationOptions({
