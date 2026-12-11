@@ -47,7 +47,9 @@ export function computeNetWorth(input: {
   asOf?: ISODate;
 }): NetWorthBreakdown {
   const balances = accountBalances(input.accounts, input.transactions, input.asOf);
-  const pos = positions(input.holdings, input.investmentTx);
+  // Historical net worth only counts investment activity up to the as-of date (valued at today's price).
+  const invTx = input.asOf ? input.investmentTx.filter((t) => t.date <= input.asOf!) : input.investmentTx;
+  const pos = positions(input.holdings, invTx);
   const holdingByAccount = new Map<string, Minor>();
   let unlinkedHoldings = 0;
   for (const h of input.holdings) {

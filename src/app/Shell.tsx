@@ -33,6 +33,7 @@ import { QuickAddHost, openQuickAdd, QUICK_ADD_ITEMS } from './QuickAdd';
 import { Logo, Wordmark } from './Brand';
 import { Menu } from '@/components/ui/overlay';
 import { Outlet } from './routes';
+import { useAutoSnapshot } from '@/modules/wealth/autoSnapshot';
 import { ConflictCenter } from './ConflictCenter';
 
 function useEnabledNav(): NavItem[] {
@@ -334,6 +335,7 @@ function DemoBanner() {
 }
 
 export function Shell() {
+  useAutoSnapshot();
   const [bell, setBell] = useState(false);
   const [more, setMore] = useState(false);
   const insights = useInsights();

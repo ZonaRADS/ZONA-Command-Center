@@ -59,7 +59,7 @@ export interface MoneyFormatOptions {
 export function formatMoney(minor: Minor | null | undefined, opts: MoneyFormatOptions = {}): string {
   if (minor === null || minor === undefined || !Number.isFinite(minor)) return '—';
   const currency = opts.currency ?? 'USD';
-  const major = toMajor(minor);
+  const major = toMajor(minor) || 0; // normalizes -0 so zero never renders as "-$0.00"
   const abs = Math.abs(major);
   const useCompact = opts.compact && abs >= 10_000;
   const key = `${currency}|${useCompact}|${opts.noCents}|${opts.sign}`;
