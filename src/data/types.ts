@@ -58,6 +58,8 @@ export interface Settings {
   };
   lastBackupAt?: number | null;
   activeDashboardId?: string;
+  /** Live prices widget symbols (market data only). */
+  watchlist?: { symbol: string; kind: 'crypto' | 'stock' }[];
 }
 
 export interface DashboardWidget {

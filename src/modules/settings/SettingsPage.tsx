@@ -433,7 +433,7 @@ function Integrations() {
   const boot = useBoot();
   const { data, error, reload } = useIntegrations();
   const cloud = boot.phase === 'ready' && boot.mode === 'real' && boot.backend === 'cloud';
-  const LABEL: Record<string, string> = { roblox_public: 'Roblox public stats', roblox_open_cloud: 'Roblox Open Cloud analytics', github: 'GitHub (read-only)', coingecko: 'CoinGecko crypto prices' };
+  const LABEL: Record<string, string> = { roblox_public: 'Roblox public stats', roblox_open_cloud: 'Roblox Open Cloud analytics', github: 'GitHub (read-only)', coingecko: 'CoinGecko crypto prices', finnhub: 'Finnhub stock quotes' };
   const TONE: Record<string, 'pos' | 'warn' | 'neg' | 'neutral' | 'info'> = { working: 'pos', connected: 'info', not_configured: 'neutral', stale: 'warn', rate_limited: 'warn', auth_failed: 'neg', unavailable: 'neg', disabled: 'neutral' };
   return (
     <div className="flex flex-col gap-4">
@@ -462,6 +462,7 @@ function Integrations() {
           <li><b>ROBLOX_OPEN_CLOUD_KEY</b> — optional; scope universe.analytics:read on your experiences.</li>
           <li><b>GITHUB_TOKEN</b> + <b>GITHUB_REPOS</b> — optional fine-grained, read-only token for project activity.</li>
           <li><b>COINGECKO_DEMO_KEY</b> — optional; public prices work without it at lower rate limits.</li>
+          <li><b>FINNHUB_API_KEY</b> — optional; a free key from finnhub.io enables stock quotes in the Live prices widget.</li>
           <li>Banks, brokerages, Roblox Robux balances and AI provider billing have no free, safe API here — enter or import those manually.</li>
         </ul>
       </Panel>

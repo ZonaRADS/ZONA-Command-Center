@@ -120,6 +120,48 @@ async function coinPrices(env: Env, ids: string[]) {
   return (await res.json()) as Record<string, { usd?: number; last_updated_at?: number; usd_24h_change?: number }>;
 }
 
+// ── Stock quotes (Finnhub free tier; key stays on the server) ──
+
+const STOCK_SYMBOL = /^[A-Z][A-Z0-9.-]{0,9}$/;
+export const MAX_STOCK_SYMBOLS = 8;
+
+interface FinnhubQuote {
+  c?: number;
+  dp?: number | null;
+  t?: number;
+}
+
+async function stockQuotes(env: Env, symbols: string[]) {
+  const quotes: Record<string, { symbol: string; price: number; changePct24h: number | null; at: number; source: string } | null> = {};
+  let limited = false;
+  let failed = 0;
+  await Promise.all(
+    symbols.map(async (symbol) => {
+      const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}`, {
+        headers: { accept: 'application/json', 'user-agent': UA, 'X-Finnhub-Token': env.FINNHUB_API_KEY! },
+      }).catch(() => null);
+      if (!res || !res.ok) {
+        if (res?.status === 429) limited = true;
+        failed++;
+        quotes[symbol] = null;
+        return;
+      }
+      const q = (await res.json().catch(() => null)) as FinnhubQuote | null;
+      // Finnhub answers zeros for unknown symbols.
+      quotes[symbol] = q && typeof q.c === 'number' && q.c > 0 && q.t ? { symbol, price: q.c, changePct24h: typeof q.dp === 'number' ? q.dp : null, at: q.t * 1000, source: 'Finnhub' } : null;
+    }),
+  );
+  if (limited) {
+    await setIntegrationStatus(env, 'finnhub', 'rate_limited', 'HTTP 429');
+    throw new HttpError(429, 'upstream_rate_limited');
+  }
+  if (failed === symbols.length) {
+    await setIntegrationStatus(env, 'finnhub', 'unavailable', 'all requests failed');
+    throw new HttpError(502, 'upstream_unavailable');
+  }
+  return quotes;
+}
+
 export async function handleIntegrations(env: Env, request: Request, path: string): Promise<Response> {
   const url = new URL(request.url);
 
@@ -150,6 +192,7 @@ export async function handleIntegrations(env: Env, request: Request, path: strin
         status('roblox_open_cloud', 'Roblox Open Cloud analytics', !!env.ROBLOX_OPEN_CLOUD_KEY, 7 * 86400_000, 'Secret: ROBLOX_OPEN_CLOUD_KEY'),
         status('github', 'GitHub (read-only)', !!env.GITHUB_TOKEN, 86400_000, 'Secret: GITHUB_TOKEN'),
         status('coingecko', 'CoinGecko crypto prices', true, 86400_000, 'Public API, optional COINGECKO_DEMO_KEY'),
+        status('finnhub', 'Finnhub stock quotes', !!env.FINNHUB_API_KEY, 86400_000, 'Secret: FINNHUB_API_KEY (free key from finnhub.io)'),
       ],
     });
   }
@@ -172,6 +215,17 @@ export async function handleIntegrations(env: Env, request: Request, path: strin
     if (ids.length === 0) return json({ prices: {}, cachedAt: Date.now(), source: 'CoinGecko' });
     const result = await cached(env, `coingecko:${ids.join(',')}`, 10 * 60_000, () => coinPrices(env, ids));
     return json({ prices: result.data, cachedAt: result.cachedAt, source: 'CoinGecko', delayed: true });
+  }
+
+  if (path === '/api/prices/stocks' && request.method === 'GET') {
+    if (!env.FINNHUB_API_KEY) throw new HttpError(412, 'not_configured', 'FINNHUB_API_KEY is not set');
+    const symbols = [...new Set((url.searchParams.get('symbols') ?? '').split(',').map((s) => s.trim().toUpperCase()).filter((s) => STOCK_SYMBOL.test(s)))].slice(0, MAX_STOCK_SYMBOLS);
+    if (symbols.length === 0) return json({ quotes: {}, at: Date.now(), source: 'Finnhub' });
+    const quotes = await stockQuotes(env, symbols);
+    // This endpoint is polled; write status only when it changes or is over an hour old (D1 write budget).
+    const prev = await env.DB.prepare("SELECT state, updated_at FROM integration_status WHERE id = 'finnhub'").first<{ state: string; updated_at: number }>();
+    if (!prev || prev.state !== 'working' || Date.now() - prev.updated_at > 3600_000) await setIntegrationStatus(env, 'finnhub', 'working', null);
+    return json({ quotes, at: Date.now(), source: 'Finnhub' });
   }
 
   throw new HttpError(404, 'not_found');

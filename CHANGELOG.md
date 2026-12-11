@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Dashboard **Live prices** widget: crypto streams on every trade from Coinbase's public WebSocket
+  (Kraken fallback, auto-reconnect, paused while hidden); stocks polled every 20 s through the Worker
+  with an optional free `FINNHUB_API_KEY`. Watchlist of up to 8 symbols, synced in settings.
 - Finance → Import: Capital One bank and card CSV layouts are detected automatically; direction can come
   from a Debit/Credit type column, separate Debit/Credit columns, or the amount sign, with a Reverse-all switch.
 - Finance → Import → Recent imports: swap money in/out or undo a whole import (with confirmation).

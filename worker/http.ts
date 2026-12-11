@@ -12,6 +12,7 @@ export interface Env {
   GITHUB_TOKEN?: string;
   GITHUB_REPOS?: string;
   COINGECKO_DEMO_KEY?: string;
+  FINNHUB_API_KEY?: string;
   ROBLOX_RAW_RETENTION_DAYS?: string;
   ROBLOX_HOURLY_RETENTION_DAYS?: string;
 }

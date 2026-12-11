@@ -3,7 +3,7 @@
  * Miniflare, through wrangler's getPlatformProxy). No network access and no Cloudflare account needed.
  */
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import worker, { type Env } from '../../worker/index';
 
@@ -207,5 +207,45 @@ describe('sync protocol', () => {
     expect((await call(devEnv(), '/api/sync/push', { method: 'POST', body: 'not json', headers: { 'content-type': 'application/json' } })).status).toBe(400);
     const many = Array.from({ length: 1000 }, (_, i) => ({ opId: `m${i}`, id: `m${i}`, collection: 'tasks', baseVersion: 0, data: {} }));
     expect((await push(many)).status).toBe(413);
+  });
+});
+
+describe('stock quotes proxy', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('requires a session and a configured key', async () => {
+    expect((await call(prodEnv({ FINNHUB_API_KEY: 'k' }), '/api/prices/stocks?symbols=AAPL')).status).toBe(401);
+    const r = await call(devEnv(), '/api/prices/stocks?symbols=AAPL');
+    expect(r.status).toBe(412);
+    expect(r.body.error).toBe('not_configured');
+  });
+
+  it('keeps the key server-side, validates symbols and maps quotes', async () => {
+    const seen: { url: string; token: string | null }[] = [];
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith('https://finnhub.io/')) return realFetch(input, init);
+      seen.push({ url, token: new Headers(init?.headers).get('X-Finnhub-Token') });
+      const sym = new URL(url).searchParams.get('symbol');
+      const body = sym === 'AAPL' ? { c: 231.5, dp: 0.52, t: 1_800_000_000 } : { c: 0, dp: null, t: 0 };
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    const r = await call(devEnv({ FINNHUB_API_KEY: 'secret-key' }), '/api/prices/stocks?symbols=aapl,ZZZZ,<bad>,AAPL');
+    expect(r.status).toBe(200);
+    const quotes = r.body.quotes as Record<string, unknown>;
+    expect(quotes.AAPL).toMatchObject({ price: 231.5, changePct24h: 0.52, source: 'Finnhub' });
+    expect(quotes.ZZZZ).toBeNull();
+    expect(Object.keys(quotes).sort()).toEqual(['AAPL', 'ZZZZ']);
+    expect(seen.every((s) => s.token === 'secret-key' && !s.url.includes('secret-key'))).toBe(true);
+    expect(JSON.stringify(r.body)).not.toContain('secret-key');
+  });
+
+  it('reports upstream rate limiting as 429', async () => {
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).startsWith('https://finnhub.io/') ? new Response('{}', { status: 429 }) : realFetch(input, init),
+    );
+    expect((await call(devEnv({ FINNHUB_API_KEY: 'k' }), '/api/prices/stocks?symbols=AAPL')).status).toBe(429);
   });
 });

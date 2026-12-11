@@ -1,3 +1,4 @@
+import { LivePrices } from './LivePricesWidget';
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
 import {
   Activity,
@@ -818,6 +819,7 @@ export const WIDGETS: WidgetDef[] = [
   { type: 'budgets', title: 'Budgets', group: 'Money', sizes: ['md', 'lg'], Component: Budgets, sensitive: true },
   { type: 'accounts', title: 'Accounts', group: 'Money', sizes: ['md', 'lg'], Component: AccountsWidget, sensitive: true },
   { type: 'allocation', title: 'Asset allocation', group: 'Money', sizes: ['md', 'lg'], Component: Allocation, sensitive: true },
+  { type: 'live_prices', title: 'Live prices (crypto & stocks)', group: 'Money', sizes: ['md', 'lg'], Component: LivePrices },
   { type: 'biz_revenue_today', title: 'Business revenue today', group: 'Business', sizes: ['sm'], Component: BizRevenueTodayKpi, sensitive: true },
   { type: 'biz_profit', title: 'Business profit', group: 'Business', sizes: ['sm'], Component: BizProfitKpi, sensitive: true },
   { type: 'active_sales', title: 'Active sales', group: 'Business', sizes: ['sm'], Component: ActiveSalesKpi, sensitive: true },
