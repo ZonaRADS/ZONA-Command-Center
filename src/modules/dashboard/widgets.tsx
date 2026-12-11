@@ -47,6 +47,7 @@ import { Badge, Delta, EmptyState, Kpi, Money, Panel, Progress, Sensitive, type 
 import { Link, navigate } from '@/app/router';
 import { InsightRow } from '@/app/NotificationCenter';
 import { openQuickAdd } from '@/app/QuickAdd';
+import { completeTask } from '@/modules/productivity/taskActions';
 import { useInsightData } from '@/data/hooks';
 
 // ── Shared computations for all widgets (memoized once per render of the dashboard) ──
@@ -645,7 +646,7 @@ function Deadlines() {
 function TasksToday() {
   const d = useDash();
   const tasks = sortTasks(d.data.tasks.filter((t) => t.status !== 'done' && (!t.due || t.due <= d.ref))).slice(0, 7);
-  const toggle = (t: WithId<Task>) => store.update<Task>('tasks', t.id, { status: 'done', completedAt: Date.now() });
+  const toggle = (t: WithId<Task>) => completeTask(t);
   return (
     <Panel title="Today" subtitle="Due today, overdue and unscheduled" icon={CheckSquare} padded={false} actions={<button type="button" onClick={() => openQuickAdd('task')} className="text-xs font-medium text-muted hover:text-fg">+ Task</button>}>
       {tasks.length === 0 ? (
