@@ -6,7 +6,7 @@ Last updated: 2026-12-11 (v0.1.0, first autonomous build session).
 
 ## 1. Status in one paragraph
 
-The full application (front end, Worker API, D1 schema, sync engine, all modules in the directive) is built, type-checks, lints clean, and passes 76 unit/integration tests and 20 Playwright tests. It has **not** been deployed and the private GitHub repository does **not** exist yet, because the build environment had no Cloudflare credentials and could not create repositories in zona's GitHub account. The code is preserved as a git bundle. Roblox, GitHub and CoinGecko integrations are implemented against documented endpoints but were **not** called live (the build container's network blocks those hosts).
+The full application (front end, Worker API, D1 schema, sync engine, all modules in the directive) is built, type-checks, lints clean, and passes 76 unit/integration tests and 20 Playwright tests. It is deployed to Cloudflare (free plan) from the private GitHub repo, and zona has enrolled a passkey. Roblox, GitHub and CoinGecko integrations are implemented against documented endpoints but were **not** called live (the build container's network blocks those hosts).
 
 ## 2. Classification legend
 
@@ -68,14 +68,13 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 
 Not measured: Lighthouse on the signed-in dashboard, INP on real interaction, production edge latency, physical iPhone, Windows Edge install.
 
-## 5. Blockers (need zona)
+## 5. Deployment status (2026-12-11 14:53 UTC)
 
-Progress 2026-12-11 14:26 UTC: Cloudflare D1 `zona` created and migrated, workers.dev subdomain `zonarads`, placeholder Worker at https://zona.zonarads.workers.dev with RP_ID/APP_ORIGIN set. The real app is not deployed there yet. Plan: Cloudflare Workers Builds connected to the GitHub repo (build `npm run build`, deploy `npx wrangler deploy`).
-
-1. **GitHub repo**: create private `ZONA-Command-Center` and push the bundle (INSTALLATION.md §2).
-2. **Cloudflare**: free account, then run `scripts/deploy.ps1` (INSTALLATION.md §3, Option A). Never enable paid Workers.
-3. **First passkey**: open the deployed URL, enter the printed SETUP_TOKEN, create passkey on Windows; then link iPhone with a link code.
-4. **Optional keys**: Roblox Open Cloud, GitHub fine-grained token (INTEGRATIONS.md).
+- **Live:** https://zona.zonarads.workers.dev, deployed by Cloudflare Workers Builds on every push to `main` of github.com/ZonaRADS/zona-command-center (check run "Workers Builds: zona"). Build of 8600105 succeeded.
+- D1 `zona` migrated. Secrets set: APP_ORIGIN, RP_ID, SETUP_TOKEN, GITHUB_REPOS, GITHUB_TOKEN.
+- zona enrolled the first passkey (~14:40 UTC); the setup token is now spent (`setupRequired: false`).
+- Checked live (body-only fetch from another session): `/api/auth/session` unauthenticated → `{"authenticated":false}`; `/api/sync/pull` and `/api/sync/stats` unauthenticated → 4xx; `/api/health` ok; `/` serves the app. Not checked live: response headers (CSP etc.) and POST rejections; these are covered by the Worker test suite.
+- Remaining for zona: link iPhone (Settings → Security → Link another device), optional Roblox Open Cloud key.
 
 ## 6. Known issues / risks
 
@@ -88,7 +87,7 @@ Progress 2026-12-11 14:26 UTC: Cloudflare D1 `zona` created and migrated, worker
 
 ## 7. Next recommended work (priority order)
 
-1. Deploy (blockers 1–3), then verify real passkey sign-in on Windows and iPhone.
+1. Link the iPhone and confirm sign-in and sync on a physical device.
 2. Live-verify Roblox collector and fix parsing against real responses.
 3. Run Lighthouse against the deployed dashboard; record INP.
 4. Web Push for alerts (free, VAPID) if wanted.
