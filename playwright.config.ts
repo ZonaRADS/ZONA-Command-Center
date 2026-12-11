@@ -19,7 +19,7 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'test-results/e2e.json' }]],
   use: { trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [
-    { name: 'static-desktop', testMatch: /static\.spec\.ts/, use: { ...chrome, baseURL: "http://localhost:4173", viewport: { width: 1440, height: 900 } } },
+    { name: 'static-desktop', testMatch: /(static|backup)\.spec\.ts/, use: { ...chrome, baseURL: "http://localhost:4173", viewport: { width: 1440, height: 900 } } },
     { name: 'static-iphone', testMatch: /static\.spec\.ts/, use: { ...devices['iPhone 15 Pro'], ...chrome, baseURL: 'http://localhost:4173', defaultBrowserType: 'chromium' } },
     { name: 'cloud', testMatch: /cloud\.spec\.ts/, use: { ...chrome, baseURL: 'http://localhost:8787', viewport: { width: 1280, height: 800 } } },
     { name: 'screenshots', testMatch: /screenshots\.spec\.ts/, use: { ...chrome, baseURL: 'http://localhost:4173' } },

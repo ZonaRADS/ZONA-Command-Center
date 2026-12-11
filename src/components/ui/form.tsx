@@ -1,29 +1,60 @@
-import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, forwardRef, useId, useState } from 'react';
+import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, createContext, forwardRef, useContext, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { parseMoney, toMajor } from '@/lib/money';
 
+interface FieldIds {
+  labelId?: string;
+  describedBy?: string;
+  invalid: boolean;
+}
+const FieldContext = createContext<FieldIds | null>(null);
+
+/** ARIA wiring for controls rendered inside a <Field>: the label names them, hint/error describe them. */
+function useFieldAria(rest: { id?: string; 'aria-label'?: string; 'aria-labelledby'?: string; 'aria-describedby'?: string; 'aria-invalid'?: unknown }) {
+  const f = useContext(FieldContext);
+  if (!f) return {};
+  return {
+    'aria-labelledby': rest['aria-label'] || rest['aria-labelledby'] ? rest['aria-labelledby'] : f.labelId,
+    'aria-describedby': rest['aria-describedby'] ?? f.describedBy,
+    'aria-invalid': (rest['aria-invalid'] as boolean | undefined) ?? (f.invalid || undefined),
+  };
+}
+
 export function Field({ label, hint, error, children, className, required }: { label?: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string; required?: boolean }) {
+  const id = useId();
+  const labelId = label ? `${id}-label` : undefined;
+  const msgId = error || hint ? `${id}-msg` : undefined;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label ? (
-        <span className="text-[12.5px] font-medium text-muted">
+        <span id={labelId} className="text-[12.5px] font-medium text-muted">
           {label}
-          {required ? <span className="ml-0.5 text-neg">*</span> : null}
+          {required ? <span className="ml-0.5 text-neg" aria-hidden="true">*</span> : null}
         </span>
       ) : null}
-      {children}
-      {error ? <span className="text-xs text-neg">{error}</span> : hint ? <span className="text-xs text-faint">{hint}</span> : null}
+      <FieldContext.Provider value={{ labelId, describedBy: msgId, invalid: !!error }}>{children}</FieldContext.Provider>
+      {error ? (
+        <span id={msgId} className="text-xs text-neg">
+          {error}
+        </span>
+      ) : hint ? (
+        <span id={msgId} className="text-xs text-faint">
+          {hint}
+        </span>
+      ) : null}
     </div>
   );
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cn('field', className)} {...rest} />;
+  const aria = useFieldAria(rest);
+  return <input ref={ref} className={cn('field', className)} {...aria} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, rows = 4, ...rest }, ref) {
-  return <textarea ref={ref} rows={rows} className={cn('field resize-y', className)} {...rest} />;
+  const aria = useFieldAria(rest);
+  return <textarea ref={ref} rows={rows} className={cn('field resize-y', className)} {...aria} {...rest} />;
 });
 
 export function Select({
@@ -32,8 +63,9 @@ export function Select({
   placeholder,
   ...rest
 }: SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string }[]; placeholder?: string }) {
+  const aria = useFieldAria(rest);
   return (
-    <select className={cn('field', className)} {...rest}>
+    <select className={cn('field', className)} {...aria} {...rest}>
       {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -54,6 +86,7 @@ export function MoneyInput({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: number | null | undefined; onChange: (v: number | null) => void; allowNegative?: boolean }) {
   const [text, setText] = useState(value === null || value === undefined ? '' : toMajor(value).toFixed(2));
   const [focused, setFocused] = useState(false);
+  const aria = useFieldAria(rest);
   const display = focused ? text : value === null || value === undefined ? '' : toMajor(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <div className={cn('relative', className)}>
@@ -66,6 +99,7 @@ export function MoneyInput({
           setFocused(true);
           setText(value === null || value === undefined ? '' : toMajor(value).toFixed(2));
         }}
+        {...aria}
         onBlur={() => setFocused(false)}
         onChange={(e) => {
           setText(e.target.value);
@@ -84,8 +118,10 @@ export function NumberInput({
   className,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: number | null | undefined; onChange: (v: number | null) => void }) {
+  const aria = useFieldAria(rest);
   return (
     <input
+      {...aria}
       type="number"
       inputMode="decimal"
       className={cn('field num', className)}
@@ -99,6 +135,7 @@ export function NumberInput({
 export function TagsInput({ value, onChange, placeholder = 'Add tag…', suggestions = [] }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string; suggestions?: string[] }) {
   const [text, setText] = useState('');
   const id = useId();
+  const aria = useFieldAria({});
   const add = (t: string) => {
     const tag = t.trim().replace(/,$/, '').slice(0, 40);
     if (tag && !value.includes(tag)) onChange([...value, tag]);
@@ -115,6 +152,7 @@ export function TagsInput({ value, onChange, placeholder = 'Add tag…', suggest
         </span>
       ))}
       <input
+        {...aria}
         list={suggestions.length ? id : undefined}
         className="min-w-[80px] flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-faint"
         value={text}

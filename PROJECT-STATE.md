@@ -6,7 +6,7 @@ Last updated: 2026-12-11 (v0.1.0, first autonomous build session).
 
 ## 1. Status in one paragraph
 
-The full application (front end, Worker API, D1 schema, sync engine, all modules in the directive) is built, type-checks, lints clean, and passes 76 unit/integration tests and 14 Playwright tests. It has **not** been deployed and the private GitHub repository does **not** exist yet, because the build environment had no Cloudflare credentials and could not create repositories in zona's GitHub account. The code is preserved as a git bundle. Roblox, GitHub and CoinGecko integrations are implemented against documented endpoints but were **not** called live (the build container's network blocks those hosts).
+The full application (front end, Worker API, D1 schema, sync engine, all modules in the directive) is built, type-checks, lints clean, and passes 76 unit/integration tests and 16 Playwright tests. It has **not** been deployed and the private GitHub repository does **not** exist yet, because the build environment had no Cloudflare credentials and could not create repositories in zona's GitHub account. The code is preserved as a git bundle. Roblox, GitHub and CoinGecko integrations are implemented against documented endpoints but were **not** called live (the build container's network blocks those hosts).
 
 ## 2. Classification legend
 
@@ -23,7 +23,7 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 |---|---|---|
 | Local-first data store (IndexedDB, outbox, tombstones) | Verified | Persistence across reload tested in E2E |
 | Cross-device sync via Worker + D1 | Verified (local) | Two browser contexts synced a task through `wrangler dev` + local D1. Not run against production Cloudflare |
-| Conflict detection / conflict center | Built, partly verified | Worker returns conflicts (tested); UI resolution flow not E2E tested |
+| Conflict detection / conflict center | Verified (local) | Two-device offline edit → conflict dialog → chosen version wins on both devices (E2E) |
 | Passkey owner-only auth, setup token, link codes | Built, partly verified | Gating and fail-closed tested in Worker suite. A real WebAuthn ceremony was **not** performed (needs a real authenticator) |
 | Security headers, CSP, CSRF, no CORS, no-store | Verified | Worker tests + E2E header check |
 | Demo mode isolated from real data | Verified | Separate IndexedDB; E2E confirms real mode stays empty |
@@ -44,7 +44,7 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 | Custom tracking engine (fields, formulas, targets, charts, CSV export) | Built, partly verified | Restricted expression evaluator unit-tested; no `eval` |
 | Insights engine + weekly/monthly reviews | Built, partly verified | Deterministic rules, no AI |
 | Notification center (in-app) | Built, partly verified | No push notifications (Web Push not implemented) |
-| Backups / restore, optional AES-256-GCM passphrase | Built, partly verified | Encrypt/decrypt round-trip unit-tested |
+| Backups / restore, optional AES-256-GCM passphrase | Verified (local) | Unit round-trip + E2E: encrypted export, wrong passphrase rejected, replace-restore, persistence |
 | PWA manifest, service worker, install | Built, partly verified | SW never caches `/api/*`. Install not tested on a physical device |
 | Windows deploy script `scripts/deploy.ps1` | Built, unverified | No Windows/PowerShell in build container |
 | Automatic bank sync | Not built (by design) | No free, compliant option; CSV import instead |
@@ -58,7 +58,7 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 | `npm run typecheck` (5 tsconfigs) | Pass |
 | `npm run lint` | 0 problems |
 | `npm test` (Vitest) | 6 files, 76 tests passed |
-| `npx playwright test` | 14 passed: static-desktop 3, static-iphone 3 (Chromium iPhone 15 Pro **emulation**), cloud 2 (real Worker + local D1, dev bypass), screenshots 6 |
+| `npx playwright test` | 16 passed: static-desktop 4 (incl. encrypted backup restore), static-iphone 3 (Chromium iPhone 15 Pro **emulation**), cloud 3 (cross-device sync, conflict resolution, headers; real Worker + local D1, dev bypass), screenshots 6 |
 | `wrangler deploy --dry-run` | Bundles: 768 KiB / 145 KiB gzip |
 | Lighthouse 12.8.2, local preview, first-run screen, mobile | Perf 97, A11y 100, Best practices 100, LCP 2.3 s, CLS 0, TBT 0 |
 | Lighthouse, desktop | 100 / 100 / 100, LCP 0.6 s |
@@ -68,6 +68,8 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 Not measured: Lighthouse on the signed-in dashboard, INP on real interaction, production edge latency, physical iPhone, Windows Edge install.
 
 ## 5. Blockers (need zona)
+
+Progress 2026-12-11 14:26 UTC: Cloudflare D1 `zona` created and migrated, workers.dev subdomain `zonarads`, placeholder Worker at https://zona.zonarads.workers.dev with RP_ID/APP_ORIGIN set. The real app is not deployed there yet. Plan: Cloudflare Workers Builds connected to the GitHub repo (build `npm run build`, deploy `npx wrangler deploy`).
 
 1. **GitHub repo**: create private `ZONA-Command-Center` and push the bundle (INSTALLATION.md §2).
 2. **Cloudflare**: free account, then run `scripts/deploy.ps1` (INSTALLATION.md §3, Option A). Never enable paid Workers.
@@ -87,11 +89,10 @@ Not measured: Lighthouse on the signed-in dashboard, INP on real interaction, pr
 1. Deploy (blockers 1–3), then verify real passkey sign-in on Windows and iPhone.
 2. Live-verify Roblox collector and fix parsing against real responses.
 3. Run Lighthouse against the deployed dashboard; record INP.
-4. E2E for conflict resolution UI and backup restore.
-5. Web Push for alerts (free, VAPID) if wanted.
+4. Web Push for alerts (free, VAPID) if wanted.
 
 ## 8. Continuation prompt
 
 Paste this into a new Claude Code session with the repository attached:
 
-> You are continuing ZONA Personal Command Center. Read AGENTS.md, then PROJECT-STATE.md, ARCHITECTURE.md and SECURITY.md before changing anything. Run `npm ci && npm run check` and `npx playwright test` to confirm the baseline (expect 76 unit tests and 14 E2E tests passing). Respect the constraints: $0 budget, no paid services or trials, no secrets in the repo, real mode starts empty, demo mode stays isolated, never claim unverified results. Work through "Next recommended work" in PROJECT-STATE.md in order, commit in small checkpoints, and update PROJECT-STATE.md and CHANGELOG.md at the end.
+> You are continuing ZONA Personal Command Center. Read AGENTS.md, then PROJECT-STATE.md, ARCHITECTURE.md and SECURITY.md before changing anything. Run `npm ci && npm run check` and `npx playwright test` to confirm the baseline (expect 76 unit tests and 16 E2E tests passing). Respect the constraints: $0 budget, no paid services or trials, no secrets in the repo, real mode starts empty, demo mode stays isolated, never claim unverified results. Work through "Next recommended work" in PROJECT-STATE.md in order, commit in small checkpoints, and update PROJECT-STATE.md and CHANGELOG.md at the end.

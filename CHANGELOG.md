@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- E2E: encrypted backup round-trip (wrong passphrase rejected, replace-restore, persistence after reload).
+- E2E: concurrent edits on two devices raise a conflict; the chosen version wins on both devices.
+- Production D1 database id in `wrangler.jsonc`.
+
+### Fixed
+- Accessibility: form labels, hints and errors were not programmatically linked to their inputs; every
+  control inside a `Field` is now named by its label (`aria-labelledby`) and described by its hint/error.
+
 ## 0.1.0 — 2026-12-11 (initial build, not yet deployed)
 
 ### Added

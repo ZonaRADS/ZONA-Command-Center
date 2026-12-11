@@ -17,8 +17,8 @@
     {
       "binding": "DB",
       "database_name": "zona",
-      // Replace with the id printed by `npx wrangler d1 create zona` (scripts/deploy.ps1 does this for you).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // ZONA production database (created 2026-12-11). For a fresh account, replace with the id from `npx wrangler d1 create zona`.
+      "database_id": "bba04060-8b0e-433f-b650-90ebd42f8296",
       "migrations_dir": "migrations"
     }
   ],
