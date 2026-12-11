@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Investments: crypto holdings stream live prices (Coinbase feed) while the page is open, with
+  "Save live prices" to store them for portfolio value and net worth.
 - Finance → Categories: auto-categorize rules ("payee contains … → category"), used by CSV import
   and applicable to existing uncategorized transactions (direction-aware, with confirmation).
 - Daily briefing: quick actions (add transaction, task, note; start focus).

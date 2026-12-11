@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { watchErrors } from './helpers';
+import { go, watchErrors } from './helpers';
 
 /**
  * The real exchange is replaced by a local mock (Playwright routeWebSocket), so this checks the
@@ -40,5 +40,12 @@ test('live prices widget subscribes to the Coinbase ticker and renders streamed 
   await expect(widget.getByText('+1.50%')).toBeVisible();
   expect(subscriptions).toContainEqual({ type: 'subscribe', channel: 'ticker', product_ids: ['BTC-USD'] });
   expect(subscriptions).toContainEqual({ type: 'subscribe', channel: 'heartbeats' });
+
+  // Investments streams the same feed for crypto holdings and can save the live price.
+  await go(page, '/investments');
+  const btc = page.getByRole('row').filter({ hasText: 'Bitcoin' });
+  await expect(btc.getByText('Live · Coinbase')).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: 'Save live prices' }).click();
+  await expect(page.getByText(/Saved \d+ live price/)).toBeVisible();
   expect(errors, errors.join('\n')).toEqual([]);
 });

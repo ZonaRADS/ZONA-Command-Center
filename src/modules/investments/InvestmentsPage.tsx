@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Briefcase, Eye, LineChart, Plus, RefreshCw } from 'lucide-react';
+import { Briefcase, Eye, LineChart, Plus, Radio, RefreshCw } from 'lucide-react';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { formatNumber, formatPercent } from '@/lib/money';
 import { store, useCollection } from '@/data/store';
 import { api } from '@/data/api';
 import { useBoot } from '@/app/session';
+import { useLivePrices } from '@/data/livePrices';
 import type { Account, Holding, InvestmentTx, WatchItem } from '@/data/types';
 import { currentPrice, holdingValue, portfolioSummary, positions } from '@/domain/investments';
 import { BarList, Donut, SERIES_COLORS } from '@/components/charts';
@@ -67,6 +68,26 @@ function Portfolio() {
   const summary = useMemo(() => portfolioSummary(holdings, txs), [holdings, txs]);
   const pos = useMemo(() => positions(holdings, txs), [holdings, txs]);
   const cloud = boot.phase === 'ready' && boot.mode === 'real' && boot.backend === 'cloud';
+  // Crypto holdings stream live prices from the public exchange feed while this page is open.
+  const liveSymbols = useMemo(() => [...new Set(holdings.filter((h) => h.assetType === 'crypto').map((h) => h.symbol.toUpperCase()).filter((s) => /^[A-Z0-9]{2,10}$/.test(s)))], [holdings]);
+  const live = useLivePrices(liveSymbols, [], false);
+  const liveMinor = (h: Holding) => {
+    const t = h.assetType === 'crypto' ? live.ticks.get(h.symbol.toUpperCase()) : undefined;
+    return t ? { price: Math.round(t.price * 100), source: t.source, at: t.at } : null;
+  };
+  const saveLive = () => {
+    let n = 0;
+    store.batch(() => {
+      for (const h of holdings) {
+        const l = liveMinor(h);
+        if (!l) continue;
+        n++;
+        if (h.priceSource === 'coingecko') store.update<Holding>('holdings', h.id, { lastPrice: l.price, lastPriceAt: l.at, lastPriceSource: `${l.source} (live)` });
+        else store.update<Holding>('holdings', h.id, { manualPrice: l.price, priceDate: new Date(l.at).toISOString().slice(0, 10) });
+      }
+    });
+    toast(`Saved ${n} live ${n === 1 ? 'price' : 'prices'}`, { tone: 'success', body: 'Portfolio value and net worth now use them.' });
+  };
 
   if (!holdings.length) {
     return <EmptyState icon={LineChart} title="No holdings yet" body="Add a holding (stock, ETF, fund, crypto), then record buys, sells and dividends. Link each holding to its brokerage or retirement account so net worth counts it once." action={<Button variant="primary" icon={Plus} onClick={() => setEditing(null)}>Add holding</Button>} />;
@@ -77,8 +98,9 @@ function Portfolio() {
   const rows = holdings
     .map((h) => {
       const p = pos.get(h.id)!;
-      const value = holdingValue(h, p.quantity);
-      return { h, p, value, price: currentPrice(h), gain: value - p.costBasis };
+      const l = liveMinor(h);
+      const value = l ? Math.round(l.price * p.quantity) : holdingValue(h, p.quantity);
+      return { h, p, value, price: l ? { price: l.price, source: `Live · ${l.source}`, at: l.at, delayed: false } : currentPrice(h), gain: value - p.costBasis, live: !!l };
     })
     .sort((a, b) => b.value - a.value);
 
@@ -111,6 +133,11 @@ function Portfolio() {
               >
                 Crypto prices
               </Button>
+              {rows.some((r) => r.live) ? (
+                <Button size="sm" icon={Radio} onClick={saveLive} title="Store the live prices so portfolio value and net worth use them">
+                  Save live prices
+                </Button>
+              ) : null}
               <Button size="sm" variant="primary" icon={Plus} onClick={() => setEditing(null)}>
                 Holding
               </Button>
@@ -129,7 +156,7 @@ function Portfolio() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {rows.map(({ h, p, value, price, gain }) => (
+                {rows.map(({ h, p, value, price, gain, live: isLive }) => (
                   <tr key={h.id} className="cursor-pointer hover:bg-hover" onClick={() => setEditing(h.id)}>
                     <td className="px-4 py-2.5 sm:px-5">
                       <div className="font-semibold">{h.symbol}</div>
@@ -140,7 +167,14 @@ function Portfolio() {
                     </td>
                     <td className="num hidden px-2 py-2.5 text-right text-muted sm:table-cell">{formatNumber(p.quantity, { digits: p.quantity < 10 ? 4 : 2 })}</td>
                     <td className="hidden px-2 py-2.5 text-right md:table-cell">
-                      {price.price === null ? <Badge tone="warn">No price</Badge> : <Money value={price.price} />}
+                      {price.price === null ? (
+                        <Badge tone="warn">No price</Badge>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5">
+                          {isLive ? <span className="h-1.5 w-1.5 rounded-full bg-pos" aria-hidden /> : null}
+                          <Money value={price.price} />
+                        </span>
+                      )}
                       <div className="text-[11px] text-faint">
                         {price.source}
                         {price.at ? ` · ${typeof price.at === 'number' ? formatDateTime(price.at) : formatDate(price.at, 'short')}` : ''}
@@ -158,7 +192,7 @@ function Portfolio() {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-line px-4 py-2.5 text-xs text-faint sm:px-5">Manual prices are as current as your last update. CoinGecko prices are delayed and may be cached up to 10 minutes.</p>
+          <p className="border-t border-line px-4 py-2.5 text-xs text-faint sm:px-5">Manual prices are as current as your last update. CoinGecko prices are delayed and may be cached up to 10 minutes. Crypto rows with a green dot are streaming live from Coinbase while this page is open; the totals above use saved prices until you choose Save live prices.</p>
         </Panel>
         <Panel title="Allocation">
           {alloc.length ? (
