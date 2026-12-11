@@ -125,6 +125,8 @@ export interface Transaction {
   splits?: TxSplit[];
   recurringId?: string;
   importHash?: string;
+  /** Set on rows created by one CSV import, so the import can be reviewed or undone as a unit. */
+  importBatch?: string;
   cleared?: boolean;
 }
 

@@ -3,12 +3,19 @@
 ## Unreleased
 
 ### Added
+- Finance → Import: Capital One bank and card CSV layouts are detected automatically; direction can come
+  from a Debit/Credit type column, separate Debit/Credit columns, or the amount sign, with a Reverse-all switch.
+- Finance → Import → Recent imports: swap money in/out or undo a whole import (with confirmation).
+  Imports made before this version are grouped by import time.
+- Card statements: payments become transfers from the paying account; credits are refunds, never income.
 - E2E: encrypted backup round-trip (wrong passphrase rejected, replace-restore, persistence after reload).
 - E2E: concurrent edits on two devices raise a conflict; the chosen version wins on both devices.
 - Production D1 database id in `wrangler.jsonc`.
 - E2E: axe-core WCAG 2.2 A/AA audit of all 20 pages in dark and light themes, desktop and iPhone emulation.
 
 ### Fixed
+- CSV import marked every row as income when the bank exports unsigned amounts with a separate
+  Debit/Credit column (Capital One checking). Reported by zona.
 - Accessibility: form labels, hints and errors were not programmatically linked to their inputs; every
   control inside a `Field` is now named by its label (`aria-labelledby`) and described by its hint/error.
 - Contrast: secondary ("faint") text and light-theme status colours raised to at least 4.5:1; text on
