@@ -100,3 +100,23 @@ describe('category rules', () => {
     expect(ruleMatches(txs, [{ match: 'starbucks', categoryId: 'dining' }], (id) => kinds[id])).toEqual([{ id: 'a', categoryId: 'dining' }]);
   });
 });
+
+describe('top merchants', () => {
+  it('groups spending by normalized payee, nets refunds and ignores income/transfers', async () => {
+    const { topMerchants } = await import('@/domain/finance');
+    const range = { start: '2026-12-01', end: '2026-12-31' };
+    const txs = [
+      tx({ kind: 'expense', amount: 500, accountId: 'c', payee: 'STARBUCKS #123', date: '2026-12-02' }),
+      tx({ kind: 'expense', amount: 700, accountId: 'c', payee: 'Starbucks #456', date: '2026-12-03' }),
+      tx({ kind: 'refund', amount: 200, accountId: 'c', payee: 'STARBUCKS', date: '2026-12-04' }),
+      tx({ kind: 'expense', amount: 3000, accountId: 'c', payee: 'Rent', date: '2026-12-01' }),
+      tx({ kind: 'income', amount: 9000, accountId: 'c', payee: 'Payroll', date: '2026-12-01' }),
+      tx({ kind: 'expense', amount: 999, accountId: 'c', payee: 'Old', date: '2026-11-30' }),
+    ];
+    const top = topMerchants(txs, range);
+    expect(top.map((m) => [m.key, m.total, m.count])).toEqual([
+      ['rent', 3000, 1],
+      ['starbucks', 1000, 2],
+    ]);
+  });
+});

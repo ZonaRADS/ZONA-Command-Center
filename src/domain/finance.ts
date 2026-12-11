@@ -371,3 +371,24 @@ export function ruleMatches<T extends Transaction & { id: string }>(txs: T[], ru
   }
   return out;
 }
+
+export interface MerchantTotal {
+  key: string;
+  label: string;
+  total: Minor;
+  count: number;
+}
+
+/** Spending grouped by normalized payee in a range (expenses minus refunds from the same payee). */
+export function topMerchants(txs: Transaction[], range: DateRange, limit = 8): MerchantTotal[] {
+  const m = new Map<string, MerchantTotal>();
+  for (const t of txs) {
+    if ((t.kind !== 'expense' && t.kind !== 'refund') || !inRange(t.date, range)) continue;
+    const key = normalizePayee(t.payee) || '(no payee)';
+    const cur = m.get(key) ?? { key, label: (t.payee ?? '').trim() || 'No payee', total: 0, count: 0 };
+    cur.total += t.kind === 'expense' ? t.amount : -t.amount;
+    if (t.kind === 'expense') cur.count++;
+    m.set(key, cur);
+  }
+  return [...m.values()].filter((x) => x.total > 0).sort((a, b) => b.total - a.total).slice(0, limit);
+}

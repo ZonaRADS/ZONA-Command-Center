@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, PiggyBank, Plus, Scale, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, PiggyBank, Plus, Scale, Store, TrendingUp, Wallet } from 'lucide-react';
 import { RANGE_LABELS, type RangePreset, addMonths, comparisonRange, formatDate, formatMonthKey, rangeFor, relativeDays, startOfMonth, today } from '@/lib/dates';
 import { formatPercent, pctChange } from '@/lib/money';
 import { useCollection } from '@/data/store';
 import { useSettings } from '@/data/settings';
 import type { Account, Recurring, Transaction } from '@/data/types';
-import { LIQUID_KINDS, accountBalances, cashFlow, forecastBalance, monthlyRecurringTotals, monthlySeries, spendingByCategory, upcomingRecurring } from '@/domain/finance';
+import { LIQUID_KINDS, accountBalances, cashFlow, forecastBalance, monthlyRecurringTotals, monthlySeries, spendingByCategory, topMerchants, upcomingRecurring } from '@/domain/finance';
 import { AreaChart, BarChart, BarList, Donut, SERIES_COLORS } from '@/components/charts';
 import { Badge, Button, EmptyState, Kpi, Money, PageHeader, Panel, Tabs } from '@/components/ui/primitives';
 import { Select } from '@/components/ui/form';
@@ -89,6 +89,8 @@ function Overview() {
   const series = useMemo(() => monthlySeries(txs, startOfMonth(addMonths(ref, -11)), ref), [txs, ref]);
   const spending = useMemo(() => [...spendingByCategory(txs, range)].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), [txs, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
   const upcoming = useMemo(() => upcomingRecurring(recurring, ref, 30), [recurring, ref]);
+  const merchants = useMemo(() => topMerchants(txs, range), [txs, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
+  const largest = useMemo(() => txs.filter((t) => t.kind === 'expense' && t.date >= range.start && t.date <= range.end).sort((a, b) => b.amount - a.amount).slice(0, 6), [txs, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
   const forecast = useMemo(() => forecastBalance(liquid, recurring, ref, 60), [liquid, recurring, ref]);
   const totals = monthlyRecurringTotals(recurring);
   const lowPoint = forecast.reduce((m, p) => (p.balance < m.balance ? p : m), forecast[0] ?? { date: ref, balance: liquid });
@@ -212,6 +214,29 @@ function Overview() {
           </div>
         </Panel>
       </div>
+      {merchants.length ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel title="Where the money went" subtitle={`Top merchants · ${RANGE_LABELS[preset]}`} icon={Store}>
+            <BarList sensitive items={merchants.map((m) => ({ label: m.label, value: m.total, hint: `${m.count}×` }))} format={(v) => fmt.money(v)} />
+          </Panel>
+          <Panel title="Largest purchases" subtitle={RANGE_LABELS[preset]} padded={false}>
+            <ul className="divide-y divide-line">
+              {largest.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-medium">{t.payee || 'Expense'}</div>
+                    <div className="text-xs text-faint">
+                      {formatDate(t.date, 'short')}
+                      {t.categoryId ? ` · ${cats.get(t.categoryId)?.name ?? ''}` : ' · Uncategorized'}
+                    </div>
+                  </div>
+                  <Money value={-t.amount} sign className="text-[13px] font-semibold" />
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      ) : null}
     </div>
   );
 }

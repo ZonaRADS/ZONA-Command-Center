@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Finance overview: "Where the money went" (top merchants, refunds netted) and largest purchases.
 - Investments: crypto holdings stream live prices (Coinbase feed) while the page is open, with
   "Save live prices" to store them for portfolio value and net worth.
 - Finance → Categories: auto-categorize rules ("payee contains … → category"), used by CSV import

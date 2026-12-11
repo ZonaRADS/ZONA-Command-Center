@@ -3,7 +3,11 @@ import { expect, type Page } from '@playwright/test';
 export const ROUTES = ['/', '/insights', '/finance', '/wealth', '/investments', '/business', '/roblox', '/projects', '/ai', '/tasks', '/calendar', '/notes', '/goals', '/habits', '/time', '/career', '/learning', '/life', '/trackers', '/settings'];
 
 /** Collects console errors and uncaught exceptions for the whole test. */
-export function watchErrors(page: Page, allow: RegExp[] = []) {
+// Public market-data sockets are unreachable from some test networks; the app retries with backoff.
+const NETWORK_NOISE = [/WebSocket connection to 'wss:\/\/(advanced-trade-ws\.coinbase\.com|ws\.kraken\.com)/];
+
+export function watchErrors(page: Page, extraAllow: RegExp[] = []) {
+  const allow = [...NETWORK_NOISE, ...extraAllow];
   const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error' && !allow.some((r) => r.test(m.text()))) errors.push(m.text());
