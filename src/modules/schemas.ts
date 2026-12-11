@@ -276,6 +276,7 @@ export const goalFields: FieldDef[] = [
   { key: 'targetValue', label: 'Target value', type: 'number', required: true },
   { key: 'startDate', label: 'Start date', type: 'date', required: true, default: dateDefault },
   { key: 'targetDate', label: 'Target date', type: 'date' },
+  { key: 'linked', label: 'Auto-update from', type: 'select', options: opts({ net_worth: 'Net worth (from your accounts and assets)' }), placeholder: 'Manual', hint: 'Linked goals read their current value from your data instead of manual updates.' },
   { key: 'notes', label: 'Notes', type: 'textarea' },
 ];
 
@@ -283,6 +284,7 @@ export const habitFields: FieldDef[] = [
   { key: 'name', label: 'Habit', type: 'text', required: true },
   { key: 'schedule', label: 'Schedule', type: 'select', required: true, options: opts({ daily: 'Every day', weekdays: 'Weekdays', weekly: 'X times per week', custom: 'Specific days' }), default: 'daily' },
   { key: 'timesPerWeek', label: 'Times per week', type: 'number', numberType: 'int', min: 1, max: 7, default: 3, showIf: (d) => d.schedule === 'weekly' },
+  { key: 'days', label: 'Days', type: 'weekdays', span: 2, default: () => [1, 3, 5], showIf: (d) => d.schedule === 'custom' },
   { key: 'color', label: 'Color', type: 'color', span: 2 },
   { key: 'active', label: 'Active', type: 'boolean', default: true },
   { key: 'createdDate', label: 'Tracking since', type: 'date', required: true, default: dateDefault },

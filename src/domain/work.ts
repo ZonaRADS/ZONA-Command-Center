@@ -1,7 +1,7 @@
 /** Employment, education and productivity calculations. */
 import { type ISODate, addDays, diffDays, startOfWeek, weekday } from '@/lib/dates';
 import type { Minor } from '@/lib/money';
-import type { Employer, Habit, HabitLog, Shift, StudySession, Task, WithId } from '@/data/types';
+import type { Employer, Goal, Habit, HabitLog, Shift, StudySession, Task, WithId } from '@/data/types';
 
 // ── Employment ──────────────────────────────────────────────────────────────
 
@@ -162,4 +162,34 @@ export function goalExpectedProgress(startDate: ISODate, targetDate: ISODate | u
   const total = diffDays(targetDate, startDate);
   if (total <= 0) return 1;
   return Math.min(1, Math.max(0, diffDays(ref, startDate) / total));
+}
+
+export interface GoalStatus {
+  /** 0..1 share of the distance from start to target that has been covered. */
+  progress: number;
+  /** Expected share by today if progressing linearly to the target date, or null without a target date. */
+  expected: number | null;
+  pace: 'done' | 'ahead' | 'on_track' | 'behind' | 'no_deadline' | 'overdue';
+  remaining: number;
+  /** Needed change per 30 days to finish on time, or null. */
+  neededPer30: number | null;
+}
+
+/** Works for decreasing goals too (e.g. debt down from 10k to 0): progress is measured along start→target. */
+export function goalStatus(g: Pick<Goal, 'startValue' | 'currentValue' | 'targetValue' | 'startDate' | 'targetDate' | 'status'>, ref: ISODate, current = g.currentValue): GoalStatus {
+  const start = g.startValue ?? 0;
+  const span = g.targetValue - start;
+  const progress = span === 0 ? (current === g.targetValue ? 1 : 0) : Math.min(1, Math.max(0, (current - start) / span));
+  const expected = goalExpectedProgress(g.startDate, g.targetDate, ref);
+  const remaining = g.targetValue - current;
+  const daysLeft = g.targetDate ? diffDays(g.targetDate, ref) : null;
+  const neededPer30 = daysLeft !== null && daysLeft > 0 && progress < 1 ? (remaining / daysLeft) * 30 : null;
+  let pace: GoalStatus['pace'];
+  if (progress >= 1 || g.status === 'completed') pace = 'done';
+  else if (expected === null) pace = 'no_deadline';
+  else if (daysLeft !== null && daysLeft < 0) pace = 'overdue';
+  else if (progress >= expected + 0.05) pace = 'ahead';
+  else if (progress >= expected - 0.05) pace = 'on_track';
+  else pace = 'behind';
+  return { progress, expected, pace, remaining, neededPer30 };
 }

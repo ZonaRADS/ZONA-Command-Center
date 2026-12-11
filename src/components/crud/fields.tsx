@@ -12,7 +12,7 @@ import { Button, Switch } from '@/components/ui/primitives';
 import { Dialog, confirm, toast } from '@/components/ui/overlay';
 import { Field, Input, MoneyInput, NumberInput, Rating, Select, TagsInput, Textarea } from '@/components/ui/form';
 
-export type FieldType = 'text' | 'textarea' | 'number' | 'money' | 'date' | 'time' | 'select' | 'tags' | 'boolean' | 'rating' | 'url' | 'percent' | 'color' | 'ref';
+export type FieldType = 'text' | 'textarea' | 'number' | 'money' | 'date' | 'time' | 'select' | 'tags' | 'boolean' | 'rating' | 'url' | 'percent' | 'color' | 'ref' | 'weekdays';
 
 export interface Option {
   value: string;
@@ -132,7 +132,7 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
     case 'time':
       return <Input type="time" value={String(value ?? '')} onChange={(e) => onChange(e.target.value || undefined)} />;
     case 'select':
-      return <Select value={String(value ?? '')} onChange={(e) => onChange(e.target.value || undefined)} options={def.options ?? []} placeholder={def.required ? undefined : 'None'} />;
+      return <Select value={String(value ?? '')} onChange={(e) => onChange(e.target.value || undefined)} options={def.options ?? []} placeholder={def.required ? undefined : (def.placeholder ?? 'None')} />;
     case 'ref':
       return <RefSelect def={def} value={value} onChange={onChange} />;
     case 'tags':
@@ -141,6 +141,24 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
       return <Switch checked={!!value} onChange={onChange} />;
     case 'rating':
       return <Rating value={typeof value === 'number' ? value : 0} onChange={onChange} max={def.max ?? 5} />;
+    case 'weekdays': {
+      const sel = Array.isArray(value) ? (value as number[]) : [];
+      return (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={def.label}>
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={sel.includes(i)}
+              onClick={() => onChange(sel.includes(i) ? sel.filter((x) => x !== i) : [...sel, i].sort())}
+              className={cn('h-8 min-w-11 rounded-lg border px-2 text-xs font-medium transition-colors', sel.includes(i) ? 'border-transparent bg-accent-soft text-accent' : 'border-line text-muted hover:text-fg')}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      );
+    }
     case 'color':
       return (
         <div className="flex flex-wrap gap-2">
