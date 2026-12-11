@@ -199,7 +199,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-12 gap-3 sm:gap-4">
           {widgets.map((w, idx) => {
             const def = WIDGET_MAP.get(w.type);
-            if (!def) return null;
+            if (!def || (def.sensitive && !settings.sensitiveOnDashboard && !editing)) return null;
             const Component = def.Component;
             return (
               <div
