@@ -328,7 +328,7 @@ function Security() {
         </div>
       </Panel>
       <Panel title="Link another device" icon={Smartphone}>
-        <p className="text-[13px] text-muted">Generate a one-time code (valid 10 minutes). On the new device, open ZONA, choose “Link this device”, enter the code, and create a passkey there.</p>
+        <p className="text-[13px] text-muted">Generate a one-time code (valid 10 minutes). On the new device, open ZONA, choose “Add this device”, enter the code, and create a passkey there.</p>
         {code ? (
           <div className="mt-3 rounded-lg border border-accent/40 bg-accent-soft p-4 text-center">
             <div className="num text-[28px] font-semibold tracking-[0.15em] text-fg">{code.code}</div>
