@@ -1,11 +1,18 @@
-import { useEffect } from 'react';
-import { usePrefs, useSettings } from '@/data/settings';
+import { Suspense, lazy, useEffect } from 'react';
+import { getPrefs, usePrefs, useSettings } from '@/data/settings';
 import { useBoot, boot } from './session';
-import { Shell } from './Shell';
-import { Welcome } from './Welcome';
-import { AuthScreen } from './AuthScreen';
-import { Onboarding } from './Onboarding';
 import { LaunchScreen } from './LaunchScreen';
+import { Welcome } from './Welcome';
+
+// The app shell is fetched in parallel with boot for returning users (see loadShell), and never
+// blocks the first-run welcome screen.
+export const loadShell = () => import('./Shell');
+const Shell = lazy(() => loadShell().then((m) => ({ default: m.Shell })));
+if (getPrefs().mode) void loadShell();
+
+// First-run and sign-in screens (and the WebAuthn library) are only downloaded when needed.
+const AuthScreen = lazy(() => import('./AuthScreen').then((m) => ({ default: m.AuthScreen })));
+const Onboarding = lazy(() => import('./Onboarding').then((m) => ({ default: m.Onboarding })));
 
 /** Applies theme, density and motion preferences to <html>. */
 function useAppearance() {
@@ -48,8 +55,12 @@ export function App() {
   }, []);
 
   if (state.phase === 'loading') return <LaunchScreen />;
-  if (state.phase === 'welcome') return <Welcome />;
-  if (state.phase === 'auth') return <AuthScreen setupRequired={state.setupRequired} message={state.message} />;
-  if (state.mode === 'real' && !settings.onboarded) return <Onboarding />;
-  return <Shell />;
+  const screen =
+    state.phase === 'welcome' ? <Welcome /> : state.phase === 'auth' ? <AuthScreen setupRequired={state.setupRequired} message={state.message} /> : state.mode === 'real' && !settings.onboarded ? <Onboarding /> : null;
+  if (screen) return <Suspense fallback={<LaunchScreen />}>{screen}</Suspense>;
+  return (
+    <Suspense fallback={<LaunchScreen />}>
+      <Shell />
+    </Suspense>
+  );
 }
