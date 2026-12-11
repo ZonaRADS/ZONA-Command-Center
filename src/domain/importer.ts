@@ -6,10 +6,10 @@
  */
 import { parseMoney } from '@/lib/money';
 import { normalizeDate } from '@/lib/csv';
-import type { AccountKind, Transaction, WithId } from '@/data/types';
-import { findDuplicate, importHash, isLiability } from './finance';
+import type { Account, AccountKind, Transaction, WithId } from '@/data/types';
+import { accountBalances, assetDelta, findDuplicate, importHash, isLiability } from './finance';
 
-export type ImportCol = 'date' | 'description' | 'amount' | 'type' | 'debit' | 'credit' | 'category';
+export type ImportCol = 'date' | 'description' | 'amount' | 'type' | 'debit' | 'credit' | 'category' | 'balance';
 export type ColumnMap = Partial<Record<ImportCol, number>>;
 /** How a single signed "amount" column encodes direction. */
 export type AmountSign = 'neg_spend' | 'pos_spend';
@@ -22,6 +22,7 @@ export const IMPORT_COL_LABEL: Record<ImportCol, string> = {
   debit: 'Debit / money out',
   credit: 'Credit / money in',
   category: 'Category (optional)',
+  balance: 'Running balance (optional)',
 };
 
 const GUESS: [ImportCol, RegExp][] = [
@@ -32,6 +33,7 @@ const GUESS: [ImportCol, RegExp][] = [
   ['debit', /debit|withdrawal|money out|paid out/i],
   ['credit', /credit|deposit|money in|paid in/i],
   ['category', /^category$/i],
+  ['balance', /^(running |ending |account )?balance$/i],
 ];
 
 export interface DetectedFormat {
@@ -51,7 +53,7 @@ export function detectFormat(headers: string[]): DetectedFormat {
   };
   // Capital One checking/savings (360): unsigned "Transaction Amount" + "Transaction Type" (Debit/Credit).
   if (at('transaction type') !== undefined && at('transaction amount') !== undefined && at('transaction date') !== undefined) {
-    return { name: 'Capital One bank account', map: { date: at('transaction date'), description: at('transaction description') ?? at('description'), amount: at('transaction amount'), type: at('transaction type') } };
+    return { name: 'Capital One bank account', map: { date: at('transaction date'), description: at('transaction description') ?? at('description'), amount: at('transaction amount'), type: at('transaction type'), balance: at('balance') } };
   }
   // Capital One credit card: separate unsigned Debit (charges) and Credit (payments/refunds) columns.
   if (at('debit') !== undefined && at('credit') !== undefined && at('transaction date') !== undefined && at('card no.') !== undefined) {
@@ -204,6 +206,42 @@ function withHash(d: Record<string, unknown>): Transaction {
 
 function near(a: string, b: string, days: number): boolean {
   return Math.abs(Date.parse(a) - Date.parse(b)) <= days * 86400000;
+}
+
+/**
+ * The statement's closing balance from a running-balance column: the balance on the newest row.
+ * Rows sharing the newest date are ordered as the file lists them (newest-first files put the
+ * latest row first; oldest-first files put it last).
+ */
+export function statementBalance(body: string[][], map: ColumnMap, datePref: 'mdy' | 'dmy'): { date: string; balance: number } | null {
+  if (map.balance === undefined || map.date === undefined) return null;
+  const rows = body
+    .map((r, i) => ({ i, date: normalizeDate(r[map.date!] ?? '', datePref), bal: parseMoney((r[map.balance!] ?? '').replace(/[()]/g, (m) => (m === '(' ? '-' : ''))) }))
+    .filter((r): r is { i: number; date: string; bal: number } => !!r.date && r.bal !== null);
+  if (!rows.length) return null;
+  const newest = rows.reduce((m, r) => (r.date > m ? r.date : m), rows[0]!.date);
+  // Banks usually export newest first; a file whose first row is older than its last is oldest first.
+  const newestFirst = rows[0]!.date >= rows[rows.length - 1]!.date;
+  const sameDay = rows.filter((r) => r.date === newest);
+  const pick = newestFirst ? sameDay[0]! : sameDay[sameDay.length - 1]!;
+  return { date: newest, balance: pick.bal };
+}
+
+/**
+ * Adjustment that makes an asset account's balance match a statement's closing balance.
+ * Dated on the statement date, or on the opening-balance date if that is later (so the adjustment
+ * is not ignored); movements between the two dates are carried forward. Null when it already matches.
+ */
+export function statementAdjustment(account: WithId<Account>, txs: Transaction[], stmt: { date: string; balance: number }): Transaction | null {
+  if (isLiability(account.kind)) return null;
+  const date = stmt.date > account.openingDate ? stmt.date : account.openingDate;
+  let target = stmt.balance;
+  // Earlier adjustments are corrections, not money movements, so they are not carried forward.
+  for (const t of txs) if (t.kind !== 'adjustment' && t.date > stmt.date && t.date <= date) target += assetDelta(t, account.id);
+  const computed = accountBalances([account], txs, date).get(account.id) ?? 0;
+  const diff = target - computed;
+  if (diff === 0) return null;
+  return { date, kind: 'adjustment', amount: diff, accountId: account.id, payee: 'Balance from imported statement', notes: `Statement balance ${(stmt.balance / 100).toFixed(2)} on ${stmt.date}` };
 }
 
 // ── Import history ──────────────────────────────────────────────────────────

@@ -70,3 +70,11 @@ describe('import duplicate detection', () => {
     expect(findDuplicate(tx({ kind: 'expense', amount: 1599, accountId: 'chk', payee: 'Netflix', date: '2026-12-02' }), existing)).toBeNull();
   });
 });
+
+describe('opening balance date', () => {
+  it('does not add transactions dated before the opening balance date again', () => {
+    const a = { ...acct('chk', 'checking', 48569), openingDate: '2026-12-11' };
+    const txs = [tx({ kind: 'income', amount: 9531, accountId: 'chk', date: '2026-12-01' }), tx({ kind: 'expense', amount: 100, accountId: 'chk', date: '2026-12-11' })];
+    expect(accountBalances([a], txs).get('chk')).toBe(48469);
+  });
+});

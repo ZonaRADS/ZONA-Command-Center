@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from '@/lib/csv';
-import type { Transaction, WithId } from '@/data/types';
-import { amountIsUnsigned, buildImportRows, classifyType, detectFormat, flipDirection, importBatches, type ImportOptions } from '@/domain/importer';
+import type { Account, Transaction, WithId } from '@/data/types';
+import { accountBalances } from '@/domain/finance';
+import { amountIsUnsigned, buildImportRows, classifyType, detectFormat, flipDirection, importBatches, statementAdjustment, statementBalance, type ImportOptions } from '@/domain/importer';
 
 // Header layouts as Capital One exports them; values are made up.
 const BANK = `Account Number,Transaction Description,Transaction Date,Transaction Type,Transaction Amount,Balance
@@ -126,5 +127,32 @@ describe('import history', () => {
     expect(flipDirection({ ...t, categoryId: 'pay' }, 'checking', (id) => kinds[id]).categoryId).toBeUndefined();
     expect(flipDirection({ ...t, kind: 'expense' }, 'credit_card').kind).toBe('refund');
     expect(flipDirection({ ...t, kind: 'transfer' }, 'checking').kind).toBe('transfer');
+  });
+});
+
+describe('statement balance', () => {
+  it('reads the closing balance from the newest row of a newest-first export', () => {
+    const t = parseCsv(BANK.split('\n').slice(0, 1).concat(BANK.split('\n').slice(1).reverse()).join('\n'));
+    const f = detectFormat(t[0]!);
+    expect(f.map.balance).toBe(5);
+    expect(statementBalance(t.slice(1), f.map, 'mdy')).toEqual({ date: '2026-12-04', balance: 301272 });
+  });
+
+  it('reads the last row of an oldest-first export', () => {
+    const t = parseCsv(BANK);
+    expect(statementBalance(t.slice(1), detectFormat(t[0]!).map, 'mdy')).toEqual({ date: '2026-12-04', balance: 301272 });
+  });
+
+  it('creates the adjustment that makes the balance match, carrying later movements forward', () => {
+    const acct = { id: 'chk', name: 'Checking', kind: 'checking', openingBalance: 48569, openingDate: '2026-12-11', includeInNetWorth: true } as WithId<Account>;
+    const txs = [
+      { date: '2026-12-04', kind: 'income', amount: 250000, accountId: 'chk' }, // before opening: ignored by balances
+      { date: '2026-12-11', kind: 'expense', amount: 1000, accountId: 'chk' },
+    ] as Transaction[];
+    // Statement says 500.00 on Dec 4; one 10.00 expense since → 490.00 expected on Dec 11.
+    const adj = statementAdjustment(acct, txs, { date: '2026-12-04', balance: 50000 })!;
+    expect(adj).toMatchObject({ kind: 'adjustment', date: '2026-12-11', accountId: 'chk' });
+    expect(accountBalances([acct], [...txs, adj]).get('chk')).toBe(49000);
+    expect(statementAdjustment(acct, [...txs, adj], { date: '2026-12-04', balance: 50000 })).toBeNull();
   });
 });

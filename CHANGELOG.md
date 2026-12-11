@@ -17,6 +17,12 @@
 - E2E: axe-core WCAG 2.2 A/AA audit of all 20 pages in dark and light themes, desktop and iPhone emulation.
 
 ### Fixed
+- Account balances counted transactions dated before the account's opening-balance date on top of
+  the opening balance (double counting older imported rows). They now only appear in history.
+- Reconcile compared the statement with today's balance instead of the balance on the statement date;
+  it now shows how the balance is built (opening balance, money in, money out).
+- Import: a running Balance column (Capital One) can set the account balance to the statement's
+  closing balance, recorded as a visible adjustment that Undo import also removes.
 - CSV import marked every row as income when the bank exports unsigned amounts with a separate
   Debit/Credit column (Capital One checking). Reported by zona.
 - Accessibility: form labels, hints and errors were not programmatically linked to their inputs; every

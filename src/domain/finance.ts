@@ -62,12 +62,20 @@ export function assetDelta(tx: Transaction, accountId: string): Minor {
  */
 export function accountBalances(accounts: WithId<Account>[], txs: Transaction[], asOf?: ISODate): Map<string, Minor> {
   const delta = new Map<string, Minor>();
-  for (const a of accounts) delta.set(a.id, 0);
+  const opened = new Map<string, ISODate>();
+  for (const a of accounts) {
+    delta.set(a.id, 0);
+    if (a.openingDate) opened.set(a.id, a.openingDate);
+  }
   for (const tx of txs) {
     if (asOf && tx.date > asOf) continue;
     const touched = tx.kind === 'transfer' && tx.toAccountId ? [tx.accountId, tx.toAccountId] : [tx.accountId];
     for (const id of touched) {
       if (!delta.has(id)) continue;
+      // The opening balance already includes everything dated before its "as of" date
+      // (for example older rows from an imported statement), so those must not be added again.
+      const from = opened.get(id);
+      if (from && tx.date < from) continue;
       delta.set(id, delta.get(id)! + assetDelta(tx, id));
     }
   }

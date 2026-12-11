@@ -4,7 +4,7 @@ import { formatDate, today } from '@/lib/dates';
 import { formatPercent } from '@/lib/money';
 import { store, useCollection } from '@/data/store';
 import type { Account, Transaction, WithId } from '@/data/types';
-import { ACCOUNT_KIND_LABELS, accountBalances, isLiability } from '@/domain/finance';
+import { ACCOUNT_KIND_LABELS, accountBalances, assetDelta, isLiability } from '@/domain/finance';
 import { RecordDialog } from '@/components/crud/fields';
 import { Badge, Button, EmptyState, IconButton, Kpi, Money, Progress, Switch } from '@/components/ui/primitives';
 import { Dialog, Drawer, Menu, toast } from '@/components/ui/overlay';
@@ -109,7 +109,7 @@ export function AccountsTab() {
       <Drawer open={!!viewing} onClose={() => setViewing(null)} title={viewing?.name ?? ''}>
         {viewing ? <TransactionsTab accountId={viewing.id} /> : null}
       </Drawer>
-      <ReconcileDialog account={reconciling} balance={reconciling ? (balances.get(reconciling.id) ?? 0) : 0} onClose={() => setReconciling(null)} />
+      <ReconcileDialog account={reconciling} txs={txs} onClose={() => setReconciling(null)} />
     </div>
   );
 }
@@ -118,11 +118,14 @@ export function AccountsTab() {
  * Reconciliation: the owner enters the balance shown on their statement. If it differs from
  * the computed balance, an explicit "adjustment" transaction is created (never hidden).
  */
-function ReconcileDialog({ account, balance, onClose }: { account: WithId<Account> | null; balance: number; onClose: () => void }) {
+function ReconcileDialog({ account, txs, onClose }: { account: WithId<Account> | null; txs: WithId<Transaction>[]; onClose: () => void }) {
   const [statement, setStatement] = useState<number | null>(null);
   const [date, setDate] = useState(today());
-  if (!account) return null;
+  const breakdown = useMemo(() => (account ? balanceBreakdown(account, txs, date) : null), [account, txs, date]);
+  if (!account || !breakdown) return null;
   const liability = isLiability(account.kind);
+  // Compare against the balance as of the statement date, not today's.
+  const balance = breakdown.balance;
   const diff = statement === null ? 0 : statement - balance;
   const save = () => {
     if (statement === null) return;
@@ -153,9 +156,32 @@ function ReconcileDialog({ account, balance, onClose }: { account: WithId<Accoun
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-[13px] text-muted">
-          ZONA’s computed {liability ? 'amount owed' : 'balance'}: <Money value={balance} className="font-semibold text-fg" />
-        </p>
+        <div className="rounded-lg bg-raised p-3 text-[12.5px] ring-1 ring-line">
+          <div className="mb-1.5 font-medium text-fg">How ZONA gets {liability ? 'the amount owed' : 'this balance'} on {formatDate(date, 'short')}</div>
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-muted">
+            <dt>Opening balance ({formatDate(account.openingDate, 'short')})</dt>
+            <dd className="text-right">
+              <Money value={account.openingBalance} />
+            </dd>
+            <dt>Money in since then ({breakdown.inCount})</dt>
+            <dd className="text-right">
+              <Money value={breakdown.moneyIn} />
+            </dd>
+            <dt>Money out since then ({breakdown.outCount})</dt>
+            <dd className="text-right">
+              <Money value={-breakdown.moneyOut} sign />
+            </dd>
+            <dt className="font-medium text-fg">{liability ? 'Amount owed' : 'Balance'}</dt>
+            <dd className="text-right font-semibold text-fg">
+              <Money value={balance} />
+            </dd>
+          </dl>
+          {breakdown.beforeOpening ? (
+            <p className="mt-2 text-faint">
+              {breakdown.beforeOpening} transactions are dated before the opening balance date, so they’re already part of the opening balance and don’t change it.
+            </p>
+          ) : null}
+        </div>
         <Field label={liability ? 'Statement amount owed' : 'Statement balance'}>
           <MoneyInput value={statement} onChange={setStatement} allowNegative />
         </Field>
@@ -170,4 +196,26 @@ function ReconcileDialog({ account, balance, onClose }: { account: WithId<Accoun
       </div>
     </Dialog>
   );
+}
+
+/** Opening balance plus each direction of movement up to a date, in the account's own terms. */
+export function balanceBreakdown(account: WithId<Account>, txs: Transaction[], asOf: string) {
+  let moneyIn = 0, moneyOut = 0, inCount = 0, outCount = 0, beforeOpening = 0;
+  for (const t of txs) {
+    if (t.date > asOf || (t.accountId !== account.id && t.toAccountId !== account.id)) continue;
+    if (t.date < account.openingDate) {
+      beforeOpening++;
+      continue;
+    }
+    const d = assetDelta(t, account.id);
+    if (d > 0) {
+      moneyIn += d;
+      inCount++;
+    } else if (d < 0) {
+      moneyOut -= d;
+      outCount++;
+    }
+  }
+  const balance = accountBalances([account], txs, asOf).get(account.id) ?? 0;
+  return { balance, moneyIn, moneyOut, inCount, outCount, beforeOpening };
 }

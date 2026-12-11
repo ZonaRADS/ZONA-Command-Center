@@ -30,12 +30,16 @@ test('Capital One bank CSV imports with correct directions, and an import can be
   await expect(page.getByText('Detected: Capital One bank account')).toBeVisible();
   await expect(page.getByText('Money in (1)')).toBeVisible();
   await expect(page.getByText('Money out (5)')).toBeVisible();
+  // The Balance column sets the account balance to the statement's closing balance.
+  await expect(page.getByRole('switch', { name: /statement’s \$2,882\.30/ }).or(page.getByRole('checkbox', { name: /statement’s \$2,882\.30/ }))).toBeChecked();
   await page.getByRole('button', { name: 'Import 6' }).click();
   await expect(page.getByText('Imported 6 transactions')).toBeVisible();
+  await go(page, '/finance?tab=accounts');
+  await expect(page.getByText('$2,882.30').first()).toBeVisible();
 
   // Income is only the paycheck.
   await go(page, '/finance?tab=import');
-  await expect(page.getByText('360 Checking · 6 transactions')).toBeVisible();
+  await expect(page.getByText('360 Checking · 7 transactions')).toBeVisible();
   await expect(page.getByText(/1 in \$2,500\.00/)).toBeVisible();
 
   // Swap (as if the direction had been wrong), then swap back.
@@ -50,6 +54,6 @@ test('Capital One bank CSV imports with correct directions, and an import can be
   await page.getByRole('button', { name: 'Undo import' }).click();
   await page.getByRole('dialog', { name: 'Undo this import?' }).getByRole('button', { name: 'Delete import' }).click();
   await expect(page.getByText('Import removed')).toBeVisible();
-  await expect(page.getByText('360 Checking · 6 transactions')).toHaveCount(0);
+  await expect(page.getByText('360 Checking · 7 transactions')).toHaveCount(0);
   expect(errors, errors.join('\n')).toEqual([]);
 });

@@ -2,10 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, CheckCircle2, FileUp, History, Undo2, Upload } from 'lucide-react';
 import { parseCsv } from '@/lib/csv';
 import { formatDate, formatDateTime } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import { store, uid, useCollection } from '@/data/store';
 import type { Account, Transaction, WithId } from '@/data/types';
 import { LIQUID_KINDS, isLiability, normalizePayee } from '@/domain/finance';
-import { type AmountSign, type ColumnMap, type ImportCol, type ImportRow, IMPORT_COL_LABEL, amountIsUnsigned, buildImportRows, detectFormat, flipDirection, importBatches } from '@/domain/importer';
+import { type AmountSign, type ColumnMap, type ImportCol, type ImportRow, IMPORT_COL_LABEL, amountIsUnsigned, buildImportRows, detectFormat, flipDirection, importBatches, statementAdjustment, statementBalance } from '@/domain/importer';
 import { Badge, Button, Money, Notice, Panel, Segmented, Switch } from '@/components/ui/primitives';
 import { confirm, toast } from '@/components/ui/overlay';
 import { Field, Select } from '@/components/ui/form';
@@ -38,12 +39,14 @@ export function ImportTab() {
   const [paymentFromId, setPaymentFromId] = useState('');
   const [overrides, setOverrides] = useState<Record<number, boolean>>({});
   const [batchId, setBatchId] = useState(() => uid('imp'));
+  const [useStatementBalance, setUseStatementBalance] = useState(true);
 
   const account = accounts.find((a) => a.id === accountId);
   const liability = account ? isLiability(account.kind) : false;
   const headers = table[0] ?? [];
   const body = useMemo(() => table.slice(1).filter((r) => r.some((c) => c.trim())), [table]);
   const unsigned = amountIsUnsigned(body, map);
+  const stmt = useMemo(() => statementBalance(body, map, datePref), [body, map, datePref]);
 
   const onFile = async (file: File) => {
     if (file.size > MAX_BYTES) return toast('File too large (max 5 MB)', { tone: 'error' });
@@ -108,6 +111,7 @@ export function ImportTab() {
     },
     { inAmt: 0, inN: 0, outAmt: 0, outN: 0, transfers: 0 },
   );
+  const beforeOpening = account ? selected.filter((r) => r.tx!.date < account.openingDate).length : 0;
   const allOneWay = selected.length >= 5 && (totals.inN === 0 || totals.outN === 0) && totals.transfers === 0;
 
   const commit = () => {
@@ -117,10 +121,16 @@ export function ImportTab() {
         else store.create('transactions', r.tx!);
       }
     });
+    let adjusted: Transaction | null = null;
+    if (stmt && useStatementBalance && account && !liability) {
+      adjusted = statementAdjustment(account, store.list<Transaction>('transactions'), stmt);
+      if (adjusted) store.create('transactions', { ...adjusted, importBatch: batchId });
+      store.update<Account>('accounts', account.id, { reconciledBalance: stmt.balance, reconciledAt: stmt.date });
+    }
     const converted = selected.filter((r) => r.convertId).length;
     toast(`Imported ${selected.length} transactions`, {
       tone: 'success',
-      body: [dupes ? `${dupes} likely duplicates were skipped unless you included them.` : '', converted ? `${converted} matching payments were turned into transfers.` : ''].filter(Boolean).join(' ') || undefined,
+      body: [dupes ? `${dupes} likely duplicates were skipped unless you included them.` : '', converted ? `${converted} matching payments were turned into transfers.` : '', stmt && useStatementBalance && !liability ? `Balance set to the statement’s ${formatMoney(stmt.balance)} on ${formatDate(stmt.date, 'short')}${adjusted ? ' with a visible adjustment' : ''}.` : ''].filter(Boolean).join(' ') || undefined,
     });
     setTable([]);
     setFileName('');
@@ -236,6 +246,23 @@ export function ImportTab() {
               <div className="num text-[15px] font-semibold">{totals.transfers}</div>
             </div>
           </div>
+          {stmt && !liability ? (
+            <div className="border-b border-line px-4 py-3 sm:px-5">
+              <Switch
+                checked={useStatementBalance}
+                onChange={setUseStatementBalance}
+                label={`Set ${account?.name ?? 'the account'}’s balance to the statement’s ${formatMoney(stmt.balance)} (${formatDate(stmt.date, 'short')})`}
+                description="Uses the newest row of the Balance column. Any difference is recorded as a visible adjustment, not as income or spending."
+              />
+            </div>
+          ) : null}
+          {beforeOpening && !(stmt && useStatementBalance && !liability) ? (
+            <div className="border-b border-line p-3 sm:px-5">
+              <Notice tone="info">
+                {beforeOpening} {beforeOpening === 1 ? 'row is' : 'rows are'} dated before this account’s opening balance date ({formatDate(account!.openingDate, 'short')}). They count in your income and spending history but don’t change the balance, because the opening balance already includes them.
+              </Notice>
+            </div>
+          ) : null}
           {allOneWay ? (
             <div className="border-b border-line p-3 sm:px-5">
               <Notice tone="warn" icon={AlertTriangle}>
