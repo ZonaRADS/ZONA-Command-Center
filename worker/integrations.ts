@@ -3,7 +3,7 @@
  * (never stored in D1, never sent to the browser). Responses are cached in D1 `kv`
  * to bound subrequests and stay inside free quotas.
  */
-import type { IntegrationStatus } from '@shared/protocol';
+import type { IntegrationStatus } from '../shared/protocol';
 import { type Env, HttpError, json, kvGet, kvSet, rateLimit, setIntegrationStatus } from './http';
 
 const UA = 'ZONA-Personal-Command-Center/1.0';

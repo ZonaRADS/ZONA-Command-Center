@@ -1,4 +1,4 @@
-import { SYNC_LIMITS } from '@shared/protocol';
+import { SYNC_LIMITS } from '../shared/protocol';
 
 export interface Env {
   DB: D1Database;

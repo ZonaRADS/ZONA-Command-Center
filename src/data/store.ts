@@ -322,7 +322,8 @@ export class RecordStore {
   private queueWrite(op: { store: StoreName; put?: unknown; del?: string }) {
     if (!this.db) return;
     this.pendingWrites.push(op);
-    if (!this.flushTimer) this.flushTimer = setTimeout(() => void this.flush(), 60);
+    // Coalesce writes from the same tick, but commit almost immediately so a quick close or reload never loses an edit.
+    if (!this.flushTimer) this.flushTimer = setTimeout(() => void this.flush(), 0);
   }
 
   async flush(): Promise<void> {

@@ -3,6 +3,14 @@ import { createRoot } from 'react-dom/client';
 import '@/styles/index.css';
 import { App } from '@/app/App';
 import { toast } from '@/components/ui/overlay';
+import { store } from '@/data/store';
+
+// Write any debounced changes to IndexedDB before the page is hidden, reloaded or closed
+// (iOS may suspend a home-screen app at any moment after it leaves the foreground).
+addEventListener('pagehide', () => void store.flush());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void store.flush();
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -9,7 +9,7 @@ import {
   type PushResponse,
   type PushResult,
   type SyncRecord,
-} from '@shared/protocol';
+} from '../shared/protocol';
 import { type Env, HttpError, json, readJson } from './http';
 
 interface RecordRow {

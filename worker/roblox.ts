@@ -12,7 +12,7 @@
  * "Peak" values are maxima of OUR samples (every ~5 min). They are observed peaks, not
  * Roblox's exact platform-recorded peaks, and the UI labels them that way.
  */
-import type { RobloxGameStats, RobloxSeriesPoint } from '@shared/protocol';
+import type { RobloxGameStats, RobloxSeriesPoint } from '../shared/protocol';
 import { type Env, HttpError, json, kvGet, kvSet, rateLimit, readJson, setIntegrationStatus } from './http';
 import { serverUpsert } from './sync';
 
