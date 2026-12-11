@@ -279,6 +279,6 @@ export function dailyBriefing(d: InsightData, ref: ISODate): string[] {
   const mtd = cashFlow(d.transactions, rangeFor('mtd', ref));
   if (mtd.income || mtd.expenses) lines.push(`Month to date: ${money(mtd.income)} in, ${money(mtd.expenses)} out (${mtd.net >= 0 ? '+' : ''}${money(mtd.net)} net).`);
   const playing = (d.roblox ?? []).reduce((s, g) => s + (g.playing ?? 0), 0);
-  if (d.roblox?.length) lines.push(`${formatNumber(playing)} players currently in your tracked Roblox experiences.`);
+  if (d.roblox?.length) lines.push(`${formatNumber(playing)} playing your Roblox games right now.`);
   return lines;
 }

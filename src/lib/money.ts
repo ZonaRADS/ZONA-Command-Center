@@ -116,3 +116,13 @@ export function allocate(minor: Minor, parts: number): Minor[] {
   const remainder = minor - base * parts;
   return Array.from({ length: parts }, (_, i) => base + (i < Math.abs(remainder) ? Math.sign(remainder) : 0));
 }
+
+/** Short currency label for chart axes: $950, $4.2K, $1.3M. */
+export function formatAxisMoney(minor: Minor, currency = 'USD'): string {
+  const major = toMajor(minor);
+  const abs = Math.abs(major);
+  const f = nf(`axis|${currency}|${abs >= 1000}`, () =>
+    new Intl.NumberFormat('en-US', { style: 'currency', currency, notation: abs >= 1000 ? 'compact' : 'standard', maximumFractionDigits: abs >= 1000 ? 1 : 0, minimumFractionDigits: 0 }),
+  );
+  return f.format(major);
+}

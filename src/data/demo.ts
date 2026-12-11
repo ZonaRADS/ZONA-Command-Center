@@ -128,7 +128,7 @@ export function seedDemo(store: RecordStore) {
     const accounts: [string, T.Account][] = [
       [acc.checking, { name: 'Everyday Checking', kind: 'checking', institution: 'Harbor Bank (fictional)', openingBalance: 284000, openingDate: start, includeInNetWorth: true, color: '#60A5FA' }],
       [acc.savings, { name: 'High-Yield Savings', kind: 'savings', institution: 'Harbor Bank (fictional)', openingBalance: 920000, openingDate: start, includeInNetWorth: true, color: '#34D399', interestRate: 4.1 }],
-      [acc.card, { name: 'Rewards Card', kind: 'credit_card', institution: 'Atlas Card (fictional)', openingBalance: 61000, openingDate: start, includeInNetWorth: true, creditLimit: 800000, interestRate: 24.9, color: '#F87171' }],
+      [acc.card, { name: 'Rewards Card', kind: 'credit_card', institution: 'Atlas Card (fictional)', openingBalance: 61000, openingDate: start, includeInNetWorth: true, creditLimit: 1500000, interestRate: 24.9, color: '#F87171' }],
       [acc.brokerage, { name: 'Brokerage', kind: 'investment', institution: 'Summit Invest (fictional)', openingBalance: 15000, openingDate: start, includeInNetWorth: true, color: '#A78BFA' }],
       [acc.roth, { name: 'Roth IRA', kind: 'retirement', institution: 'Summit Invest (fictional)', openingBalance: 640000, openingDate: start, includeInNetWorth: true, color: '#818CF8' }],
       [acc.car, { name: 'Auto Loan', kind: 'vehicle_loan', institution: 'Metro Credit Union (fictional)', openingBalance: 1450000, openingDate: start, includeInNetWorth: true, interestRate: 6.4, color: '#FBBF24' }],

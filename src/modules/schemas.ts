@@ -73,6 +73,7 @@ export const categoryFields: FieldDef[] = [
   { key: 'kind', label: 'Type', type: 'select', required: true, options: opts({ expense: 'Expense', income: 'Income' }), default: 'expense' },
   { key: 'group', label: 'Group', type: 'text', placeholder: 'e.g. Essentials' },
   { key: 'color', label: 'Color', type: 'color', span: 2 },
+  { key: 'archived', label: 'Archived (hidden from pickers)', type: 'boolean' },
 ];
 
 export const ASSET_CLASS_LABELS = { vehicle: 'Vehicle', electronics: 'Electronics', computer: 'Computer / components', property: 'Property', business: 'Business ownership', collectible: 'Collectible / possession', jewelry: 'Jewelry', other: 'Other' };

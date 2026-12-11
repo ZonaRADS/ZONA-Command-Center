@@ -30,12 +30,11 @@ import {
 } from 'lucide-react';
 import type { RobloxGameStats } from '@shared/protocol';
 import { cn } from '@/lib/cn';
-import { type DateRange, type ISODate, RANGE_LABELS, type RangePreset, addDays, diffDays, formatDate, formatMonthKey, previousRange, rangeFor, relativeDays, today, monthKey, relativeTime } from '@/lib/dates';
-import { formatMoney, formatNumber, formatPercent, pctChange } from '@/lib/money';
+import { greetingFor, type DateRange, type ISODate, RANGE_LABELS, type RangePreset, addDays, diffDays, formatDate, formatMonthKey, comparisonRange, rangeFor, relativeDays, today, monthKey, relativeTime } from '@/lib/dates';
+import { formatAxisMoney, formatMoney, formatNumber, formatPercent, pctChange } from '@/lib/money';
 import { store, useCollection } from '@/data/store';
 import { useCategories, useInsights } from '@/data/hooks';
 import { useRobloxSummary, useRobloxAvailability } from '@/data/remote';
-import { useSettings } from '@/data/settings';
 import type { Account, Habit, HabitLog, NetWorthSnapshot, RobloxFinance, Settings, Task, WithId } from '@/data/types';
 import { LIQUID_KINDS, accountBalances, budgetStatus, cashFlow, isLiability, monthlySeries, spendingByCategory, upcomingRecurring } from '@/domain/finance';
 import { computeNetWorth, type NetWorthBreakdown } from '@/domain/wealth';
@@ -43,7 +42,7 @@ import { PIPELINE_STAGES, dailyRevenue, profitAndLoss } from '@/domain/business'
 import { robloxFinanceSummary } from '@/domain/roblox';
 import { habitStats, isScheduled, sortTasks } from '@/domain/work';
 import { dailyBriefing } from '@/domain/insights';
-import { AreaChart, BarChart, BarList, Donut, Legend, Sparkline, SERIES_COLORS } from '@/components/charts';
+import { AreaChart, BarChart, BarList, Donut, Legend, SERIES_COLORS } from '@/components/charts';
 import { Badge, Delta, EmptyState, Kpi, Money, Panel, Progress, Sensitive, type IconType } from '@/components/ui/primitives';
 import { Link, navigate } from '@/app/router';
 import { InsightRow } from '@/app/NotificationCenter';
@@ -75,7 +74,7 @@ export function DashProvider({ preset, children }: { preset: RangePreset; childr
   const value = useMemo<DashData>(() => {
     const ref = today(data.settings.timeZone);
     const range = rangeFor(preset, ref);
-    const prev = previousRange(range);
+    const prev = comparisonRange(preset, range);
     const balances = accountBalances(data.accounts, data.transactions);
     const nw = computeNetWorth({ accounts: data.accounts, transactions: data.transactions, assets: data.assets, holdings: data.holdings, investmentTx: data.investmentTx });
     const liquid = data.accounts.filter((a) => LIQUID_KINDS.has(a.kind) && !a.archived).reduce((s, a) => s + (balances.get(a.id) ?? 0), 0);
@@ -98,7 +97,6 @@ export function DashProvider({ preset, children }: { preset: RangePreset; childr
   return <DashContext.Provider value={value}>{children}</DashContext.Provider>;
 }
 
-const m = (v: number, s: Settings) => formatMoney(v, { currency: s.currency, compact: true });
 
 function NeedsData({ icon, title, body, to, action }: { icon: IconType; title: string; body: string; to?: string; action?: () => void }) {
   return (
@@ -248,8 +246,7 @@ function GoalProgressKpi() {
 function Briefing() {
   const d = useDash();
   const lines = dailyBriefing(d.data, d.ref);
-  const hour = new Date().getHours();
-  const greet = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greet = greetingFor(d.settings.timeZone);
   return (
     <Panel className="relative overflow-hidden">
       <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-accent opacity-[0.08] blur-3xl" />
@@ -257,9 +254,7 @@ function Briefing() {
         <div className="eyebrow mb-2 flex items-center gap-1.5">
           <Sparkles size={12} className="text-accent" /> Daily briefing · {formatDate(d.ref, 'long')}
         </div>
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em] sm:text-[22px]">
-          {greet}, {d.settings.displayName}.
-        </h2>
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] sm:text-[22px]">Here’s your day{greet === 'Working late' ? ', working late' : ''}.</h2>
         {lines.length ? (
           <ul className="mt-3 flex flex-col gap-1.5">
             {lines.map((l) => (
@@ -331,7 +326,7 @@ function NetWorthChart() {
               { key: 'assets', label: 'Assets', value: (p) => p.assets, area: false, dashed: true },
               { key: 'liab', label: 'Liabilities', value: (p) => p.liabilities, area: false, color: 'var(--z-neg)' },
             ]}
-            formatY={(v) => m(v, d.settings)}
+            formatY={(v) => formatAxisMoney(v, d.settings.currency)}
             formatX={(l) => formatMonthKey(monthKey(l))}
             formatTooltipX={(l) => formatDate(l)}
             sensitive
@@ -357,7 +352,7 @@ function CashflowChart() {
             { key: 'income', label: 'Income', color: 'var(--z-pos)' },
             { key: 'expenses', label: 'Expenses', color: 'var(--z-accent)' },
           ]}
-          formatY={(v) => m(v, d.settings)}
+          formatY={(v) => formatAxisMoney(v, d.settings.currency)}
           sensitive
           height={230}
         />
@@ -598,7 +593,7 @@ function BusinessChart() {
             { key: 'rev', label: 'Revenue', value: (p) => p.revenue, color: 'var(--z-info)' },
             { key: 'profit', label: 'Profit', value: (p) => p.profit, color: 'var(--z-pos)' },
           ]}
-          formatY={(v) => m(v, d.settings)}
+          formatY={(v) => formatAxisMoney(v, d.settings.currency)}
           formatX={(l) => formatDate(l, 'short')}
           formatTooltipX={(l) => formatDate(l, 'weekday')}
           sensitive
@@ -791,12 +786,6 @@ function HabitsToday() {
     </Panel>
   );
 }
-
-function RobloxSparkCard() {
-  return null;
-}
-void RobloxSparkCard;
-void Sparkline;
 
 // ── Registry ────────────────────────────────────────────────────────────────
 export interface WidgetDef {

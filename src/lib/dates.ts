@@ -168,6 +168,37 @@ export function previousRange(r: DateRange): DateRange {
   return { start: addDays(r.start, -len), end: addDays(r.start, -1) };
 }
 
+/**
+ * The period to compare a preset against. Month/quarter/year-to-date compare with the same
+ * number of days at the start of the previous month/quarter/year (so a paycheck on the 1st
+ * doesn't make "10 days vs previous 10 days" misleading). Other presets use previousRange.
+ */
+export function comparisonRange(preset: RangePreset, r: DateRange): DateRange {
+  const len = diffDays(r.end, r.start);
+  if (preset === 'mtd') {
+    const start = addMonths(r.start, -1);
+    return { start, end: minDate(addDays(start, len), addDays(r.start, -1)) };
+  }
+  if (preset === 'qtd') {
+    const start = addMonths(r.start, -3);
+    return { start, end: minDate(addDays(start, len), addDays(r.start, -1)) };
+  }
+  if (preset === 'ytd') {
+    const start = addMonths(r.start, -12);
+    return { start, end: addDays(start, len) };
+  }
+  if (preset === 'last_month') {
+    const start = addMonths(r.start, -1);
+    return { start, end: addDays(r.start, -1) };
+  }
+  if (preset === 'last_year') return { start: addMonths(r.start, -12), end: addDays(r.start, -1) };
+  return previousRange(r);
+}
+
+function minDate(a: ISODate, b: ISODate): ISODate {
+  return a < b ? a : b;
+}
+
 export function inRange(d: ISODate | undefined | null, r: DateRange): boolean {
   return !!d && d >= r.start && d <= r.end;
 }
@@ -283,4 +314,13 @@ export function monthlyFactor(cadence: Cadence): number {
     case 'yearly':
       return 1 / 12;
   }
+}
+
+/** Time-of-day greeting in the owner's time zone (not the device's). */
+export function greetingFor(tz: string, now: Date = new Date()): string {
+  const h = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(now));
+  if (h < 5) return 'Working late';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
 }

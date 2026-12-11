@@ -27,16 +27,17 @@ import type {
   Sale,
   Task,
   Transaction,
+  RobloxGame,
 } from './types';
 import { DEFAULT_CATEGORIES } from '@/domain/finance';
 
 /** Categories with built-in defaults (defaults are virtual until the owner edits them). */
-export function useCategories() {
+export function useCategories(includeArchived = false) {
   const stored = useCollection<Category>('categories');
   return useMemo(() => {
     const ids = new Set(stored.map((c) => c.id));
-    return [...stored, ...DEFAULT_CATEGORIES.filter((c) => !ids.has(c.id))].filter((c) => !c.archived);
-  }, [stored]);
+    return [...stored, ...DEFAULT_CATEGORIES.filter((c) => !ids.has(c.id))].filter((c) => includeArchived || !c.archived);
+  }, [stored, includeArchived]);
 }
 
 export function useInsightData(): InsightData {
@@ -63,6 +64,7 @@ export function useInsightData(): InsightData {
   const certifications = useCollection<Certification>('certifications');
   const alerts = useCollection<Alert>('alerts');
   const roblox = useRobloxSummary();
+  const robloxGames = useCollection<RobloxGame>('robloxGames');
   return useMemo(
     () => ({
       settings,
@@ -87,9 +89,10 @@ export function useInsightData(): InsightData {
       documents,
       certifications,
       alerts,
-      roblox: roblox.data?.games,
+      // Insights and the briefing only cover the owner's own games; competitors are shown on the Roblox page.
+      roblox: roblox.data?.games.filter((g) => robloxGames.some((r) => r.universeId === g.universeId && r.role === 'owned')),
     }),
-    [settings, accounts, transactions, categories, budgets, recurring, assets, holdings, investmentTx, businesses, sales, bizExpenses, invoices, projects, milestones, tasks, events, goals, aiTools, documents, certifications, alerts, roblox.data],
+    [settings, accounts, transactions, categories, budgets, recurring, assets, holdings, investmentTx, businesses, sales, bizExpenses, invoices, projects, milestones, tasks, events, goals, aiTools, documents, certifications, alerts, roblox.data, robloxGames],
   );
 }
 

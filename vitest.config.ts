@@ -10,8 +10,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx', 'tests/worker/**/*.test.ts'],
-    environment: 'node',
-    environmentMatchGlobs: [['tests/unit/ui/**', 'jsdom']],
+    environment: 'node', // UI tests opt into jsdom with a `// @vitest-environment jsdom` docblock
     testTimeout: 30000,
   },
 });

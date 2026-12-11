@@ -510,7 +510,7 @@ export function Switch({ checked, onChange, label, description, disabled }: { ch
       >
         <span
           className={cn(
-            'absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-[var(--ease-out-quint)]',
+            'absolute left-0 top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-[var(--ease-out-quint)]',
             checked ? 'translate-x-[19px]' : 'translate-x-[3px]',
           )}
         />

@@ -17,6 +17,12 @@ function useAppearance() {
     const apply = () => {
       const dark = mode === 'dark' || (mode === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      try {
+        // Read by /boot.js on the next launch so the first paint uses the right theme.
+        localStorage.setItem('zona.theme', mode);
+      } catch {
+        /* storage unavailable */
+      }
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0d12' : '#f3f4f7');
     };
     apply();
