@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+*.local
+coverage/
+playwright-report/
+test-results/
+/screenshots/tmp/
+*.zona-backup.json
+*.zona-backup.enc
+backups/
+.DS_Store
+Thumbs.db

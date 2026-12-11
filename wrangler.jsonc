@@ -1,0 +1,35 @@
+{
+  // ZONA — Cloudflare Worker configuration (Workers Free plan compatible).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zona",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zona",
+      // Replace with the id printed by `npx wrangler d1 create zona` (scripts/deploy.ps1 does this for you).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    // Roblox public-stats collector. 288 runs/day, well inside the free plan.
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ROBLOX_RAW_RETENTION_DAYS": "14",
+    "ROBLOX_HOURLY_RETENTION_DAYS": "120"
+  },
+  "observability": { "enabled": false }
+}
