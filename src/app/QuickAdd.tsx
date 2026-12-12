@@ -51,8 +51,8 @@ export function QuickAddHost() {
           {QUICK_ADD_ITEMS.map((q) => {
             const Icon = q.icon;
             return (
-              <button key={q.id} type="button" onClick={() => openQuickAdd(q.id)} className="flex flex-col items-center gap-2 rounded-xl border border-line bg-raised px-2 py-4 text-[12.5px] font-medium text-fg transition-colors hover:border-line-strong active:bg-press">
-                <Icon size={20} className="text-accent" />
+              <button key={q.id} type="button" onClick={() => openQuickAdd(q.id)} className="group flex flex-col items-center gap-2 rounded-xl border border-line bg-[linear-gradient(170deg,rgb(var(--z-glow-rgb)/0.08),var(--z-raised)_60%)] px-2 py-4 text-[12.5px] font-medium text-fg transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-[rgb(var(--z-glow-rgb)/0.4)] hover:shadow-[0_10px_30px_-12px_rgb(var(--z-glow-rgb)/0.7)] active:scale-[0.97] active:bg-press">
+                <Icon size={20} className="text-accent transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-125 group-hover:drop-shadow-[0_0_6px_rgb(var(--z-glow-rgb)/0.8)]" />
                 {q.label}
               </button>
             );

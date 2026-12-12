@@ -41,7 +41,7 @@ export function TrackerBuilder({ open, onClose, trackerId, onSaved }: { open: bo
 
   const fromTemplate = (id: string) => {
     const t = TRACKER_TEMPLATES.find((x) => x.id === id)!;
-    setDraft({ name: id === 'blank' ? '' : t.name, workspace: t.workspace, color: '#A78BFA', ...structuredClone(t.tracker) });
+    setDraft({ name: id === 'blank' ? '' : t.name, workspace: t.workspace, color: '#FF9FD2', ...structuredClone(t.tracker) });
   };
 
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));

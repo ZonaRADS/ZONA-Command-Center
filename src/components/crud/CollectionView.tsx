@@ -196,7 +196,7 @@ export function CollectionView<T>(props: CollectionViewProps<T>) {
                 </thead>
                 <tbody>
                   {visible.map((r) => (
-                    <tr key={r.id} onClick={() => open(r)} className="group cursor-pointer border-b border-line/60 transition-colors last:border-0 hover:bg-hover">
+                    <tr key={r.id} onClick={() => open(r)} className="group cursor-pointer border-b border-line/60 transition-[background,box-shadow] duration-200 last:border-0 hover:bg-hover hover:shadow-[inset_2px_0_0_var(--z-accent)]">
                       {columns.map((c) => (
                         <td key={c.key} className={cn('h-11 max-w-[320px] truncate px-3 first:pl-4 last:pr-4', c.align === 'right' && 'num text-right', c.className)}>
                           {c.render ? c.render(r) : String((r as Record<string, unknown>)[c.key] ?? '—')}

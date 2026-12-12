@@ -73,7 +73,7 @@ export default function GamePage({ params }: { params: Record<string, string> })
         <div className="flex min-w-0 items-center gap-4">
           <GameIcon g={{ name, iconUrl: s?.iconUrl ?? game?.iconUrl ?? null, universeId }} size={64} />
           <div className="min-w-0">
-            <h1 className="truncate text-[24px] font-semibold tracking-[-0.025em]">{name}</h1>
+            <h1 className="text-gradient truncate text-[26px] font-bold">{name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <span>{s?.creatorName ?? 'Creator unknown'}</span>
               <Badge tone={game?.role === 'owned' ? 'accent' : 'neutral'}>{game?.role === 'owned' ? 'My game' : 'Watched'}</Badge>

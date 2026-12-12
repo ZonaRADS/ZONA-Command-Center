@@ -61,9 +61,9 @@ export function TaskRow({ t, onOpen, projectName }: { t: WithId<Task>; onOpen: (
   const done = t.status === 'done';
   const overdue = !done && t.due && t.due < ref;
   return (
-    <li className="group flex items-start gap-3 px-4 py-2.5 hover:bg-hover sm:px-5">
-      <button type="button" aria-label={done ? `Reopen ${t.title}` : `Complete ${t.title}`} className="mt-0.5 shrink-0 text-faint hover:text-pos" onClick={() => (done ? reopenTask(t) : completeTask(t))}>
-        {done ? <CheckCircle2 size={18} className="text-pos" /> : t.status === 'doing' ? <CircleDot size={18} className="text-info" /> : <Circle size={18} />}
+    <li className="group flex items-start gap-3 px-4 py-2.5 transition-[background,box-shadow] duration-200 hover:bg-hover hover:shadow-[inset_2px_0_0_var(--z-accent)] sm:px-5">
+      <button type="button" aria-label={done ? `Reopen ${t.title}` : `Complete ${t.title}`} className="mt-0.5 shrink-0 text-faint transition-[color,transform] duration-200 ease-[var(--ease-spring)] hover:scale-110 hover:text-pos active:scale-90" onClick={() => (done ? reopenTask(t) : completeTask(t))}>
+        {done ? <CheckCircle2 size={18} className="check-pop text-pos drop-shadow-[0_0_6px_var(--z-pos)]" /> : t.status === 'doing' ? <CircleDot size={18} className="text-info" /> : <Circle size={18} />}
       </button>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <div className={cn('text-[13.5px] font-medium', done && 'text-muted line-through')}>{t.title}</div>

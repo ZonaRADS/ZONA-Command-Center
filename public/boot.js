@@ -6,7 +6,7 @@
     var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0b0d12' : '#f3f4f7');
+    if (meta) meta.setAttribute('content', dark ? '#06050a' : '#faf5f9');
   } catch (e) {
     /* default dark */
   }

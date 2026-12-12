@@ -73,8 +73,8 @@ export function AuthScreen({ setupRequired, message }: { setupRequired: boolean;
     <div className="app-glow flex min-h-dvh items-center justify-center px-5 py-10">
       <div className="w-full max-w-[400px] animate-rise">
         <div className="mb-7 flex flex-col items-center text-center">
-          <Logo size={52} />
-          <h1 className="mt-5 text-[24px] font-semibold tracking-[-0.03em]">{mode === 'signin' ? 'Sign in to ZONA' : mode === 'setup' ? 'Secure your ZONA' : 'Add this device'}</h1>
+          <Logo size={52} glow />
+          <h1 className="text-gradient mt-5 text-[26px] font-bold">{mode === 'signin' ? 'Sign in to ZONA' : mode === 'setup' ? 'Secure your ZONA' : 'Add this device'}</h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
             {mode === 'signin'
               ? 'Use the passkey on this device — Windows Hello, Face ID or Touch ID.'

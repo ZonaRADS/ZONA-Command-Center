@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type ComponentType, type ReactNode, forwardRef, useId, useState } from 'react';
+import { type ButtonHTMLAttributes, type ComponentType, type ReactNode, createContext, forwardRef, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatPercent, type MoneyFormatOptions } from '@/lib/money';
@@ -11,11 +11,11 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
 type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-accent text-on-accent font-semibold hover:brightness-110 active:brightness-95 shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_1px_2px_rgb(0_0_0/0.3)]',
-  secondary: 'bg-raised text-fg border border-line hover:border-line-strong hover:bg-overlay active:bg-press',
+  primary: 'btn-primary font-semibold hover:brightness-105 active:brightness-95',
+  secondary:
+    'bg-raised/80 text-fg border border-line hover:border-[color-mix(in_srgb,var(--z-accent)_35%,var(--z-line))] hover:bg-overlay hover:shadow-[0_0_20px_-8px_rgb(var(--z-glow-rgb)/0.55)] active:bg-press',
   ghost: 'text-muted hover:text-fg hover:bg-hover active:bg-press',
-  subtle: 'bg-accent-soft text-accent hover:bg-[color-mix(in_srgb,var(--z-accent)_18%,transparent)]',
+  subtle: 'bg-accent-soft text-accent hover:bg-[color-mix(in_srgb,var(--z-accent)_18%,transparent)] hover:shadow-[0_0_18px_-6px_rgb(var(--z-glow-rgb)/0.5)]',
   danger: 'bg-neg-soft text-neg border border-[color-mix(in_srgb,var(--z-neg)_25%,transparent)] hover:bg-[color-mix(in_srgb,var(--z-neg)_18%,transparent)]',
 };
 const sizes: Record<Size, string> = {
@@ -43,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium transition-[background,border-color,color,filter,transform] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100',
+        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium transition-[background,border-color,color,filter,transform,box-shadow] duration-200 ease-[var(--ease-out-quint)] active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100',
         variants[variant],
         sizes[size],
         className,
@@ -77,7 +77,7 @@ export const IconButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, 'child
       >
         <Icon size={size === 'xs' ? 14 : size === 'lg' ? 20 : 17} aria-hidden />
         {badge ? (
-          <span className="absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-accent px-1 text-[9.5px] font-bold text-on-accent ring-2 ring-base">
+          <span className="absolute right-1 top-1 flex h-[15px] min-w-[15px] animate-pop items-center justify-center rounded-full bg-accent px-1 text-[9.5px] font-bold text-on-accent shadow-[0_0_10px_rgb(var(--z-glow-rgb)/0.8)] ring-2 ring-base">
             {count}
           </span>
         ) : null}
@@ -122,12 +122,12 @@ export function Panel({
       {(title || actions) && (
         <header className="flex min-h-[52px] items-center gap-3 px-4 pt-3.5 sm:px-5">
           {Icon ? (
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-raised text-muted ring-1 ring-line">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[linear-gradient(160deg,rgb(var(--z-glow-rgb)/0.14),var(--z-raised)_65%)] text-accent shadow-[inset_0_0_0_1px_rgb(var(--z-glow-rgb)/0.16)]">
               <Icon size={15} aria-hidden />
             </span>
           ) : null}
           <div className="min-w-0 flex-1">
-            {title ? <h2 className="truncate text-[13.5px] font-semibold tracking-[-0.01em] text-fg">{title}</h2> : null}
+            {title ? <h2 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-fg">{title}</h2> : null}
             {subtitle ? <p className="truncate text-xs text-faint">{subtitle}</p> : null}
           </div>
           {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
@@ -156,8 +156,13 @@ export function PageHeader({
     <div className="mb-5 flex flex-col gap-4 sm:mb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          {eyebrow ? <div className="eyebrow mb-1.5">{eyebrow}</div> : null}
-          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-fg sm:text-[26px]">{title}</h1>
+          {eyebrow ? (
+            <div className="eyebrow mb-1.5 flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--z-glow-rgb)/0.9)]" aria-hidden />
+              {eyebrow}
+            </div>
+          ) : null}
+          <h1 className="text-gradient text-[25px] font-bold leading-tight text-fg sm:text-[30px]">{title}</h1>
           {subtitle ? <p className="mt-1 text-[13.5px] text-muted">{subtitle}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -177,6 +182,40 @@ export function Sensitive({ children, className }: { children: ReactNode; classN
   );
 }
 
+// ── Count-up ────────────────────────────────────────────────────────────────
+/** Inside a KPI tile, numbers roll up to their value on mount and when they change. */
+const CountUpContext = createContext(false);
+
+function motionReduced(): boolean {
+  if (typeof window === 'undefined') return true;
+  return document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Eased tween toward `target`; returns `target` itself when disabled or under reduced motion. */
+export function useCountUp(target: number | null | undefined, enabled = true, duration = 900): number | null | undefined {
+  const active = enabled && typeof target === 'number' && Number.isFinite(target);
+  const [shown, setShown] = useState<{ v: number; to: number | null }>({ v: 0, to: null });
+  const from = useRef(0);
+  useEffect(() => {
+    if (!active || motionReduced()) return;
+    const to = target as number;
+    const start = from.current;
+    if (start === to) return;
+    const t0 = performance.now();
+    let raf = requestAnimationFrame(function tick(now) {
+      const k = Math.min(1, (now - t0) / duration);
+      const e = 1 - Math.pow(1 - k, 4);
+      const v = start + (to - start) * e;
+      from.current = v;
+      setShown({ v, to: k >= 1 ? to : null });
+      if (k < 1) raf = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [active, target, duration]);
+  if (!active || motionReduced() || shown.to === target) return target;
+  return Math.round(shown.v);
+}
+
 export function Money({
   value,
   className,
@@ -185,7 +224,9 @@ export function Money({
 }: { value: number | null | undefined; className?: string; colored?: boolean } & MoneyFormatOptions) {
   const settings = useSettings();
   const { privacy } = usePrefs();
-  const text = formatMoney(value, { currency: settings.currency, ...opts });
+  const countUp = useContext(CountUpContext);
+  const animated = useCountUp(value, countUp && !privacy);
+  const text = formatMoney(animated, { currency: settings.currency, ...opts });
   return (
     <span
       className={cn(
@@ -245,14 +286,34 @@ export function Kpi({
   estimated?: boolean;
 }) {
   const toneCls = { accent: 'text-accent', pos: 'text-pos', neg: 'text-neg', warn: 'text-warn', info: 'text-info' };
+  const toneVar = { accent: 'var(--z-accent)', pos: 'var(--z-pos)', neg: 'var(--z-neg)', warn: 'var(--z-warn)', info: 'var(--z-info)' };
+  const beam = tone ? toneVar[tone] : 'var(--z-accent)';
   return (
-    <div className={cn('panel density-pad flex min-w-0 flex-col gap-2 p-4 sm:p-5', className)}>
+    <div className={cn('panel group/kpi density-pad flex min-w-0 flex-col gap-2 overflow-hidden p-4 sm:p-5', className)}>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-5 top-0 h-px opacity-70 transition-opacity duration-300 group-hover/kpi:opacity-100"
+        style={{ background: `linear-gradient(90deg, transparent, ${beam}, transparent)` }}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-10 left-1/2 h-20 w-3/4 -translate-x-1/2 rounded-full opacity-[0.10] blur-2xl transition-opacity duration-500 group-hover/kpi:opacity-20"
+        style={{ background: beam }}
+      />
       <div className="flex items-center gap-2">
-        {Icon ? <Icon size={14} className={cn('shrink-0', tone ? toneCls[tone] : 'text-faint')} aria-hidden /> : null}
+        {Icon ? (
+          <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-current/10', tone ? toneCls[tone] : 'text-accent')}>
+            <Icon size={13} aria-hidden />
+          </span>
+        ) : null}
         <span className="truncate text-[12.5px] font-medium text-muted">{label}</span>
         {estimated ? <Badge tone="neutral" className="ml-auto">Estimate</Badge> : null}
       </div>
-      <div className="num truncate text-[24px] font-semibold leading-none tracking-[-0.03em] text-fg sm:text-[26px]">{value}</div>
+      <div className="num truncate font-display text-[26px] font-semibold leading-none tracking-[-0.035em] text-fg sm:text-[30px]">
+        <CountUpContext.Provider value={true}>
+          <KpiValue value={value} />
+        </CountUpContext.Provider>
+      </div>
       {(delta !== undefined || hint) && (
         <div className="flex min-w-0 items-center gap-2 text-xs text-faint">
           {delta !== undefined ? <Delta value={delta} inverse={deltaInverse} /> : null}
@@ -262,6 +323,15 @@ export function Kpi({
       {children}
     </div>
   );
+}
+
+/** Plain numbers (or integer strings like "1,663") roll up; anything else renders as-is. */
+function KpiValue({ value }: { value: ReactNode }) {
+  const { privacy } = usePrefs();
+  const numeric = typeof value === 'number' ? value : typeof value === 'string' && /^-?\d{1,3}(,\d{3})*$|^-?\d+$/.test(value) ? Number(value.replace(/,/g, '')) : null;
+  const shown = useCountUp(numeric, numeric !== null && !privacy);
+  if (numeric === null || shown === null || shown === undefined) return <>{value}</>;
+  return <>{shown.toLocaleString('en-US')}</>;
 }
 
 const badgeTones = {
@@ -301,7 +371,10 @@ export function Progress({ value, tone = 'accent', className, label, height = 6 
       aria-valuenow={Math.round(v * 100)}
       aria-label={label ?? 'Progress'}
     >
-      <div className="h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-quint)]" style={{ width: `${v * 100}%`, background: color }} />
+      <div
+        className="grow-x relative h-full overflow-hidden rounded-full transition-[width] duration-700 ease-[var(--ease-out-quint)]"
+        style={{ width: `${v * 100}%`, background: `linear-gradient(90deg, color-mix(in srgb, ${color} 55%, transparent), ${color})`, boxShadow: `0 0 10px -1px color-mix(in srgb, ${color} 70%, transparent)` }}
+      />
     </div>
   );
 }
@@ -312,7 +385,7 @@ export function Ring({ value, size = 44, stroke = 5, color = 'var(--z-accent)', 
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return (
     <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+      <svg width={size} height={size} className="-rotate-90 overflow-visible" aria-hidden style={{ filter: `drop-shadow(0 0 4px color-mix(in srgb, ${color} 55%, transparent))` }}>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--z-raised)" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
@@ -355,8 +428,8 @@ export function EmptyState({
     <div className={cn('flex flex-col items-center justify-center text-center', compact ? 'gap-2 px-4 py-6' : 'gap-3 px-6 py-12', className)}>
       {Icon ? (
         <div className="relative mb-1">
-          <div className="absolute inset-0 rounded-2xl bg-accent opacity-20 blur-xl" />
-          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-raised text-accent shadow-[var(--z-shadow)]">
+          <div className="absolute inset-0 animate-glow-pulse rounded-2xl bg-accent blur-xl [--glow-o:0.3]" />
+          <div className="relative flex h-11 w-11 animate-float items-center justify-center rounded-xl border border-[rgb(var(--z-glow-rgb)/0.25)] bg-[linear-gradient(160deg,rgb(var(--z-glow-rgb)/0.18),var(--z-raised)_70%)] text-accent shadow-[var(--z-shadow)]">
             <Icon size={20} aria-hidden />
           </div>
         </div>
@@ -422,7 +495,7 @@ export function Segmented<T extends string>({
   label?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex shrink-0 self-start rounded-md border border-line bg-base p-0.5', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('inline-flex shrink-0 self-start rounded-md border border-line bg-base/70 p-0.5', className)}>
       {options.map((o) => {
         const active = o.value === value;
         const Icon = o.icon;
@@ -436,7 +509,9 @@ export function Segmented<T extends string>({
             className={cn(
               'inline-flex items-center gap-1.5 rounded-[7px] font-medium transition-all duration-150',
               size === 'xs' ? 'h-6 px-2 text-[11.5px]' : 'h-7 px-2.5 text-[12.5px]',
-              active ? 'bg-raised text-fg shadow-[0_1px_2px_rgb(0_0_0/0.25)] ring-1 ring-line' : 'text-muted hover:text-fg',
+              active
+                ? 'bg-[linear-gradient(180deg,rgb(var(--z-glow-rgb)/0.2),rgb(var(--z-glow-rgb)/0.08))] text-fg shadow-[0_0_14px_-4px_rgb(var(--z-glow-rgb)/0.6)] ring-1 ring-[rgb(var(--z-glow-rgb)/0.35)]'
+                : 'text-muted hover:text-fg',
             )}
           >
             {Icon ? <Icon size={13} aria-hidden /> : null}
@@ -478,7 +553,12 @@ export function Tabs<T extends string>({
             >
               {t.label}
               {t.count !== undefined ? <span className="num rounded-full bg-raised px-1.5 text-[10.5px] text-muted">{t.count}</span> : null}
-              <span className={cn('absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent transition-opacity', active ? 'opacity-100' : 'opacity-0')} />
+              <span
+                className={cn(
+                  'absolute inset-x-2 bottom-0 h-[2px] origin-center rounded-full bg-accent shadow-[0_0_10px_1px_rgb(var(--z-glow-rgb)/0.75)] transition-[opacity,transform] duration-300 ease-[var(--ease-out-quint)]',
+                  active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
+                )}
+              />
             </button>
           );
         })}
@@ -506,7 +586,7 @@ export function Switch({ checked, onChange, label, description, disabled }: { ch
         onClick={() => onChange(!checked)}
         className={cn(
           'relative mt-0.5 h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50',
-          checked ? 'bg-accent' : 'bg-line-strong',
+          checked ? 'bg-accent shadow-[0_0_14px_-2px_rgb(var(--z-glow-rgb)/0.75)]' : 'bg-line-strong',
         )}
       >
         <span
@@ -535,7 +615,7 @@ export function StatRow({ label, value, hint, className }: { label: ReactNode; v
 /** Vertical label/value pair for metric grids. */
 export function Stat({ label, value, hint, className }: { label: ReactNode; value: ReactNode; hint?: ReactNode; className?: string }) {
   return (
-    <div className={cn('min-w-0 rounded-lg bg-base/60 px-3 py-2.5 ring-1 ring-line', className)}>
+    <div className={cn('min-w-0 rounded-lg bg-base/50 px-3 py-2.5 ring-1 ring-line transition-shadow duration-300 hover:ring-[rgb(var(--z-glow-rgb)/0.25)]', className)}>
       <div className="truncate text-[11.5px] font-medium text-faint">{label}</div>
       <div className="num mt-0.5 truncate text-[15px] font-semibold text-fg">{value}</div>
       {hint ? <div className="mt-0.5 truncate text-[11px] text-faint">{hint}</div> : null}

@@ -130,10 +130,11 @@ export function CommandPalette() {
 
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-3 pt-[max(12px,env(safe-area-inset-top))] sm:pt-[12vh]" role="dialog" aria-modal="true" aria-label="Command palette">
-      <div className="absolute inset-0 animate-fade-in bg-black/50 backdrop-blur-[3px]" onClick={closePalette} />
+      <div className="absolute inset-0 animate-fade-in bg-[radial-gradient(100%_80%_at_50%_0%,rgb(var(--z-glow-rgb)/0.14),rgb(4_3_8/0.7)_60%)] backdrop-blur-[4px]" onClick={closePalette} />
       <div className="pop relative flex max-h-[min(560px,80dvh)] w-full max-w-[620px] animate-pop flex-col overflow-hidden">
+        <span className="glow-line pointer-events-none absolute inset-x-10 top-0 h-px" aria-hidden />
         <div className="flex h-[52px] items-center gap-3 border-b border-line px-4">
-          <Search size={17} className="text-faint" />
+          <Search size={17} className="icon-glow text-accent" />
           <input
             ref={inputRef}
             value={q}
@@ -185,9 +186,12 @@ export function CommandPalette() {
                         closePalette();
                         r.run();
                       }}
-                      className={cn('flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-left text-[13.5px]', sel === i ? 'bg-raised text-fg' : 'text-muted')}
+                      className={cn(
+                        'relative flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-left text-[13.5px] transition-colors duration-100',
+                        sel === i ? 'bg-[linear-gradient(90deg,rgb(var(--z-glow-rgb)/0.16),rgb(var(--z-glow-rgb)/0.03))] text-fg shadow-[inset_0_0_0_1px_rgb(var(--z-glow-rgb)/0.16)]' : 'text-muted',
+                      )}
                     >
-                      <Icon size={16} className={sel === i ? 'text-accent' : 'text-faint'} />
+                      <Icon size={16} className={sel === i ? 'icon-glow text-accent' : 'text-faint'} />
                       <span className="flex-1 truncate">{r.label}</span>
                       {r.hint ? <span className="text-[11.5px] text-faint">{r.hint}</span> : null}
                       {sel === i ? <CornerDownLeft size={13} className="text-faint" /> : null}

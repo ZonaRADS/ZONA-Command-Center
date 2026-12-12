@@ -100,8 +100,11 @@ export default function DashboardPage() {
       <div className="mb-5 flex flex-col gap-4 sm:mb-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="eyebrow mb-1.5">{formatDate(today(settings.timeZone), 'long')}</div>
-            <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-fg sm:text-[26px]">
+            <div className="eyebrow mb-1.5 flex items-center gap-2">
+              <span className="live-dot h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--z-glow-rgb)/0.9)]" aria-hidden />
+              {formatDate(today(settings.timeZone), 'long')}
+            </div>
+            <h1 className="text-gradient text-[26px] font-bold leading-tight text-fg sm:text-[34px]">
               {greetingFor(settings.timeZone)}, {settings.displayName || 'Zona'}
             </h1>
             <div className="mt-1.5 flex items-center gap-2">

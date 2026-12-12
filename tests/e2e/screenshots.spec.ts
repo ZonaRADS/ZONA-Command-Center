@@ -22,7 +22,8 @@ for (const [w, h] of VIEWPORTS) {
     await page.waitForTimeout(600);
     for (const p of PAGES) {
       await go(page, p);
-      await page.waitForTimeout(350);
+      // Let entrance animations (count-up numbers, chart draw-in) settle so shots show final values.
+      await page.waitForTimeout(1500);
       const name = p === '/' ? 'dashboard' : p.replace(/^\//, '').replace(/[/?=&]/g, '-');
       await page.screenshot({ path: `docs/screenshots/${w}x${h}/demo-${name}.png` });
     }

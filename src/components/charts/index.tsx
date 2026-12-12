@@ -6,7 +6,23 @@ import { type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } fro
 import { cn } from '@/lib/cn';
 import { usePrefs } from '@/data/settings';
 
-export const SERIES_COLORS = ['var(--z-accent)', 'var(--z-info)', 'var(--z-pos)', 'var(--z-warn)', '#f472b6', '#22d3ee', '#94a3b8'];
+export const SERIES_COLORS = ['var(--z-accent)', 'var(--z-accent-2)', 'var(--z-info)', 'var(--z-pos)', 'var(--z-warn)', 'var(--z-accent-3)', '#94a3b8'];
+
+/** Soft neon glow for chart strokes (an SVG filter so it renders the same in Safari). */
+function GlowFilter({ id, std = 3 }: { id: string; std?: number }) {
+  return (
+    <filter id={id} x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation={std} result="blur" />
+      <feComponentTransfer in="blur" result="glow">
+        <feFuncA type="linear" slope={0.7} />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="glow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  );
+}
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -169,10 +185,12 @@ export function AreaChart<T>({
           <defs>
             {series.map((s, i) => (
               <linearGradient key={s.key} id={`${gid}-${i}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={s.color ?? SERIES_COLORS[i]} stopOpacity={0.28} />
+                <stop offset="0%" stopColor={s.color ?? SERIES_COLORS[i]} stopOpacity={0.34} />
+                <stop offset="55%" stopColor={s.color ?? SERIES_COLORS[i]} stopOpacity={0.08} />
                 <stop offset="100%" stopColor={s.color ?? SERIES_COLORS[i]} stopOpacity={0} />
               </linearGradient>
             ))}
+            <GlowFilter id={`${gid}-glow`} />
           </defs>
           <g transform={`translate(${pad.left},${pad.top})`}>
             {ticks.map((t) => (
@@ -199,26 +217,33 @@ export function AreaChart<T>({
             {hasData &&
               series.map((s, i) => (
                 <g key={s.key}>
-                  {s.area !== false && paths[i]!.area ? <path d={paths[i]!.area} fill={`url(#${gid}-${i})`} /> : null}
+                  {s.area !== false && paths[i]!.area ? <path className="chart-area" d={paths[i]!.area} fill={`url(#${gid}-${i})`} /> : null}
                   <path
+                    className={s.dashed ? undefined : 'chart-line'}
+                    pathLength={s.dashed ? undefined : 1}
                     d={paths[i]!.line}
                     fill="none"
                     stroke={s.color ?? SERIES_COLORS[i]}
-                    strokeWidth={1.75}
+                    strokeWidth={i === 0 ? 2 : 1.75}
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     strokeDasharray={s.dashed ? '4 4' : undefined}
+                    filter={i === 0 && !s.dashed ? `url(#${gid}-glow)` : undefined}
+                    style={{ animationDelay: `${i * 120}ms` }}
                   />
                   {paths[i]!.pts.length === 1 ? <circle cx={paths[i]!.pts[0]![0]} cy={paths[i]!.pts[0]![1]} r={3} fill={s.color ?? SERIES_COLORS[i]} /> : null}
+                  {i === 0 && paths[i]!.pts.length > 1 && hover === null ? (
+                    <circle className="animate-fade-in" cx={paths[i]!.pts[paths[i]!.pts.length - 1]![0]} cy={paths[i]!.pts[paths[i]!.pts.length - 1]![1]} r={3.5} fill={s.color ?? SERIES_COLORS[i]} filter={`url(#${gid}-glow)`} />
+                  ) : null}
                 </g>
               ))}
             {hover !== null && hasData ? (
               <g>
-                <line x1={hoverX} x2={hoverX} y1={0} y2={h} stroke="var(--z-line-strong)" />
+                <line x1={hoverX} x2={hoverX} y1={0} y2={h} stroke="var(--z-accent)" strokeOpacity={0.5} strokeDasharray="3 3" />
                 {series.map((s, i) => {
                   const v = s.value(data[hover]!);
                   if (v === null || !Number.isFinite(v)) return null;
-                  return <circle key={s.key} cx={hoverX} cy={sy(v)} r={3.5} fill="var(--z-surface)" stroke={s.color ?? SERIES_COLORS[i]} strokeWidth={2} />;
+                  return <circle key={s.key} cx={hoverX} cy={sy(v)} r={4} fill="var(--z-surface)" stroke={s.color ?? SERIES_COLORS[i]} strokeWidth={2} filter={`url(#${gid}-glow)`} />;
                 })}
               </g>
             ) : null}
@@ -302,11 +327,22 @@ export function BarChart({
   const barW = stacked ? groupW : groupW / Math.max(1, series.length);
   const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(w / 56))));
   const hidden = sensitive && privacy;
+  const bid = useId().replace(/:/g, '');
+  const palette = colorBySign ? ['var(--z-pos)', 'var(--z-neg)'] : series.map((s, si) => s.color ?? SERIES_COLORS[si]!);
+  const gradFor = (color: string | undefined) => `url(#${bid}-g${Math.max(0, palette.indexOf(color ?? ""))})`;
 
   return (
     <div ref={ref} className={cn('relative w-full select-none', className)} style={{ height }}>
       {width > 0 && (
         <svg width={width} height={height} role="img" aria-label={`Bar chart of ${series.map((s) => s.label).join(', ')}`} className={cn(hidden && 'privacy-blur')} onMouseLeave={() => setHover(null)}>
+          <defs>
+            {palette.map((c, ci) => (
+              <linearGradient key={ci} id={`${bid}-g${ci}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={c} stopOpacity={1} />
+                <stop offset="100%" stopColor={c} stopOpacity={0.45} />
+              </linearGradient>
+            ))}
+          </defs>
           <g transform={`translate(${pad.left},${pad.top})`}>
             {ticks.map((t) => (
               <g key={t} transform={`translate(0,${sy(t)})`}>
@@ -344,7 +380,20 @@ export function BarChart({
                     const top = sy(Math.max(y0, y1));
                     const bh = Math.max(v === 0 ? 0 : 1.5, Math.abs(sy(y0) - sy(y1)));
                     const bx = stacked ? cx - barW / 2 : cx - groupW / 2 + si * barW;
-                    return <rect key={si} x={bx + (stacked ? 0 : 1)} y={top} width={Math.max(1, barW - (stacked ? 0 : 2))} height={bh} rx={Math.min(4, barW / 3)} fill={color} opacity={hover === null || hover === i ? 1 : 0.55} />;
+                    return (
+                      <rect
+                        key={si}
+                        className={cn('chart-bar transition-opacity duration-200', v < 0 && 'neg')}
+                        style={{ animationDelay: `${Math.min(i, 24) * 22}ms` }}
+                        x={bx + (stacked ? 0 : 1)}
+                        y={top}
+                        width={Math.max(1, barW - (stacked ? 0 : 2))}
+                        height={bh}
+                        rx={Math.min(4, barW / 3)}
+                        fill={gradFor(color)}
+                        opacity={hover === null || hover === i ? 1 : 0.45}
+                      />
+                    );
                   })}
                   {i % labelEvery === 0 ? (
                     <text x={cx} y={h + 17} textAnchor="middle" className="fill-[var(--z-faint)] text-[10.5px]">
@@ -397,7 +446,7 @@ export function Donut({
   const gap = data.length > 1 ? 2 : 0;
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className={cn('-rotate-90', sensitive && privacy && 'privacy-blur')} role="img" aria-label="Distribution chart">
+      <svg width={size} height={size} className={cn('donut-in -rotate-90 overflow-visible', sensitive && privacy && 'privacy-blur')} role="img" aria-label="Distribution chart">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--z-raised)" strokeWidth={thickness} />
         {total > 0 &&
           data.map((d, i) => {
@@ -411,12 +460,13 @@ export function Donut({
                 r={r}
                 fill="none"
                 stroke={d.color ?? SERIES_COLORS[i % SERIES_COLORS.length]}
-                strokeWidth={hover === i ? thickness + 3 : thickness}
+                strokeWidth={hover === i ? thickness + 4 : thickness}
                 strokeDasharray={`${dash} ${c - dash}`}
                 strokeDashoffset={-acc}
+                strokeLinecap={data.length > 1 && dash > thickness ? 'butt' : undefined}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
-                style={{ transition: 'stroke-width 150ms' }}
+                style={{ transition: 'stroke-width 200ms var(--ease-out-quint), filter 200ms', filter: hover === i ? `drop-shadow(0 0 6px ${d.color ?? SERIES_COLORS[i % SERIES_COLORS.length]})` : undefined }}
               />
             );
             acc += len;
@@ -449,12 +499,13 @@ export function Sparkline({ values, color = 'var(--z-accent)', height = 32, widt
     <svg width={width} height={height} className={className} aria-hidden>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.25} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.3} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
+        <GlowFilter id={`${gid}-glow`} std={2} />
       </defs>
-      <path d={`${d}L${width},${height}L0,${height}Z`} fill={`url(#${gid})`} />
-      <path d={d} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+      <path className="chart-area" d={`${d}L${width},${height}L0,${height}Z`} fill={`url(#${gid})`} />
+      <path className="chart-line" pathLength={1} d={d} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" filter={`url(#${gid}-glow)`} />
     </svg>
   );
 }
@@ -483,14 +534,22 @@ export function BarList({ items, format, sensitive, max: maxOverride }: { items:
         <li key={it.label} className="min-w-0">
           <div className="mb-1 flex items-center justify-between gap-3 text-[12.5px]">
             <span className="flex min-w-0 items-center gap-2 truncate text-fg">
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.color ?? SERIES_COLORS[i % SERIES_COLORS.length] }} />
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.color ?? SERIES_COLORS[i % SERIES_COLORS.length], boxShadow: `0 0 6px ${it.color ?? SERIES_COLORS[i % SERIES_COLORS.length]}` }} />
               <span className="truncate">{it.label}</span>
               {it.hint ? <span className="text-faint">{it.hint}</span> : null}
             </span>
             <span className={cn('num shrink-0 font-medium', sensitive && privacy && 'privacy-blur')}>{sensitive && privacy ? '•••' : format(it.value)}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-raised">
-            <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, it.value / max)) * 100}%`, background: it.color ?? SERIES_COLORS[i % SERIES_COLORS.length], opacity: 0.85 }} />
+            <div
+              className="grow-x h-full rounded-full"
+              style={{
+                width: `${Math.max(0, Math.min(1, it.value / max)) * 100}%`,
+                background: `linear-gradient(90deg, color-mix(in srgb, ${it.color ?? SERIES_COLORS[i % SERIES_COLORS.length]} 50%, transparent), ${it.color ?? SERIES_COLORS[i % SERIES_COLORS.length]})`,
+                boxShadow: `0 0 8px -1px color-mix(in srgb, ${it.color ?? SERIES_COLORS[i % SERIES_COLORS.length]} 60%, transparent)`,
+                animationDelay: `${Math.min(i, 10) * 40}ms`,
+              }}
+            />
           </div>
         </li>
       ))}

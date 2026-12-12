@@ -7,11 +7,13 @@ import { enterDemo, enterReal } from './session';
 export function Welcome() {
   const [busy, setBusy] = useState<'real' | 'demo' | null>(null);
   return (
-    <div className="app-glow flex min-h-dvh items-center justify-center px-5 py-10">
+    <div className="flex min-h-dvh items-center justify-center px-5 py-10">
       <div className="w-full max-w-[440px] animate-rise">
         <div className="mb-8 flex flex-col items-center text-center">
-          <Logo size={60} />
-          <h1 className="mt-6 text-[28px] font-semibold tracking-[-0.03em]">Welcome to ZONA</h1>
+          <Logo size={60} glow />
+          <h1 className="mt-7 text-[30px] font-bold tracking-[-0.035em]">
+            Welcome to <span className="text-gradient text-glow">ZONA</span>
+          </h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">Your personal command center for money, businesses, Roblox studios, projects and life — owned entirely by you.</p>
         </div>
         <div className="panel p-2">

@@ -2,7 +2,7 @@
  * Schema-driven record forms. Departments describe their fields once; the same definition
  * powers create/edit dialogs, tables, CSV import/export and search.
  */
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { CollectionName } from '@shared/protocol';
 import { cn } from '@/lib/cn';
@@ -162,7 +162,7 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
     case 'color':
       return (
         <div className="flex flex-wrap gap-2">
-          {['#A78BFA', '#60A5FA', '#34D399', '#FBBF24', '#F87171', '#F472B6', '#22D3EE', '#FB923C', '#94A3B8'].map((c) => (
+          {['#FF9FD2', '#C3ADFF', '#60A5FA', '#34D399', '#FBBF24', '#F87171', '#F472B6', '#22D3EE', '#FB923C', '#94A3B8'].map((c) => (
             <button
               key={c}
               type="button"
@@ -217,7 +217,9 @@ export function RecordDialog({ open, onClose, collection, fields, title, recordI
   const [errors, setErrors] = useState<Record<string, string>>({});
   const existing = recordId ? store.get<Record<string, unknown>>(collection, recordId) : undefined;
 
-  useEffect(() => {
+  // Layout effect: the draft must be filled before the browser can deliver any input to the newly
+  // opened form, otherwise a very fast first keystroke can race the initialisation and drop fields.
+  useLayoutEffect(() => {
     if (!open) return;
     setErrors({});
     setDraft(existing ? { ...existing } : defaultsFor(fields, defaults));

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Changed — visual redesign (2026-12-12)
+- New futuristic look: near-black plum canvas with light-pink (`#ff9fd2`) accents and lavender/cyan
+  highlights; light theme re-tinted to deep pink. All colours still come from the `--z-*` tokens.
+- Glass panels with a holographic gradient edge and a mouse-following spotlight (fine pointers only).
+- Ambient backdrop behind every screen: drifting pink/violet aurora, a masked grid, faint twinkles and
+  grain (`src/app/Backdrop.tsx`). Still (not animated) on phones and touch devices to save battery.
+- Space Grotesk (self-hosted, OFL) for headings and KPI numbers; mono uppercase eyebrows; gradient titles.
+- Motion: route transitions, staggered panel entrances, KPI count-up, chart line draw-in and bar growth,
+  donut spin-in, progress-bar fill, gliding sidebar indicator, glowing mobile tab indicator, checkbox pop,
+  button sheen. Everything is disabled by the OS reduced-motion setting and by Settings → reduce motion.
+- Neon-styled charts (glow filter, gradient bars), command palette, menus, dialogs, toasts and quick add.
+- New pink app icons and favicon (regenerated with `scripts/gen-icons.mjs`); theme colour `#06050a`.
+
+### Fixed
+- Record edit dialogs now load the record before the first keystroke can arrive (`useLayoutEffect`);
+  a very fast first input could previously drop fields. Found by the two-device conflict E2E test.
+
 ### Added
 - Finance → Import: "Possible transfers between your accounts" pairs money leaving one account with the same amount arriving in another within 3 days; one click combines them into a transfer (no longer counted as spending and income), or dismiss with "Not a transfer".
 - Finance overview: "Where the money went" (top merchants, refunds netted) and largest purchases.

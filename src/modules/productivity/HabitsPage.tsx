@@ -78,7 +78,7 @@ export default function HabitsPage() {
                     aria-pressed={s.doneToday}
                     aria-label={`${s.doneToday ? 'Uncheck' : 'Check'} ${h.name} for today`}
                     onClick={() => toggleHabit(h.id, ref, logs)}
-                    className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors', s.doneToday ? 'border-transparent text-[#0d0b16]' : 'border-line-strong text-transparent hover:border-fg/50')}
+                    className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-[border-color,transform,box-shadow] duration-200 ease-[var(--ease-spring)] active:scale-90', s.doneToday ? 'check-pop border-transparent text-[#0d0b16] shadow-[0_0_16px_-2px_var(--z-accent)]' : 'border-line-strong text-transparent hover:scale-105 hover:border-accent/60')}
                     style={s.doneToday ? { background: h.color ?? 'var(--z-accent)' } : undefined}
                   >
                     <Check size={16} strokeWidth={3} aria-hidden />

@@ -255,17 +255,20 @@ function Briefing() {
   const greet = greetingFor(d.settings.timeZone);
   return (
     <Panel className="relative overflow-hidden" bodyClassName="flex flex-1 flex-col">
-      <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-accent opacity-[0.08] blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 animate-glow-pulse rounded-full bg-accent blur-3xl [--glow-o:0.13]" />
+      <div className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-accent-2 opacity-[0.08] blur-3xl" />
+      <div className="hud-corners pointer-events-none absolute inset-2 rounded-[10px] opacity-70" aria-hidden />
+      <div className="scan-beam" aria-hidden />
       <div className="relative flex flex-1 flex-col">
         <div className="eyebrow mb-2 flex items-center gap-1.5">
-          <Sparkles size={12} className="text-accent" /> Daily briefing · {formatDate(d.ref, 'long')}
+          <Sparkles size={12} className="icon-glow text-accent" /> Daily briefing · {formatDate(d.ref, 'long')}
         </div>
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em] sm:text-[22px]">Here’s your day{greet === 'Working late' ? ', working late' : ''}.</h2>
+        <h2 className="text-gradient text-[22px] font-bold tracking-[-0.03em] sm:text-[26px]">Here’s your day{greet === 'Working late' ? ', working late' : ''}.</h2>
         {lines.length ? (
           <ul className="mt-3 flex flex-col gap-1.5">
             {lines.map((l) => (
               <li key={l} className="flex gap-2 text-[13.5px] leading-relaxed text-muted">
-                <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-accent" />
+                <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-accent shadow-[0_0_8px_rgb(var(--z-glow-rgb)/0.9)]" />
                 <Sensitive>{l}</Sensitive>
               </li>
             ))}
@@ -279,12 +282,12 @@ function Briefing() {
               key={a.id}
               type="button"
               onClick={() => openQuickAdd(a.id)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-base/60 px-3 text-[12.5px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-fg"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-base/60 px-3 text-[12.5px] font-medium text-muted transition-[border-color,color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-accent/50 hover:text-fg hover:shadow-[0_0_16px_-4px_rgb(var(--z-glow-rgb)/0.6)] active:translate-y-0"
             >
               <a.icon size={13} aria-hidden /> {a.label}
             </button>
           ))}
-          <button type="button" onClick={() => navigate('/time')} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-base/60 px-3 text-[12.5px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-fg">
+          <button type="button" onClick={() => navigate('/time')} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-base/60 px-3 text-[12.5px] font-medium text-muted transition-[border-color,color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-accent/50 hover:text-fg hover:shadow-[0_0_16px_-4px_rgb(var(--z-glow-rgb)/0.6)] active:translate-y-0">
             <Timer size={13} aria-hidden /> Start focus
           </button>
         </div>
@@ -791,7 +794,7 @@ function HabitsToday() {
             const scheduled = isScheduled(h, d.ref);
             return (
               <li key={h.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-                <button type="button" aria-pressed={st.doneToday} aria-label={`Mark ${h.name} done today`} onClick={() => toggle(h)} className={cn('flex h-6 w-6 items-center justify-center rounded-full ring-1 transition-colors', st.doneToday ? 'bg-pos text-[#06281c] ring-pos' : 'ring-line-strong hover:ring-pos')}>
+                <button type="button" aria-pressed={st.doneToday} aria-label={`Mark ${h.name} done today`} onClick={() => toggle(h)} className={cn('flex h-6 w-6 items-center justify-center rounded-full ring-1 transition-colors', st.doneToday ? 'check-pop bg-pos text-[#06281c] shadow-[0_0_12px_-2px_var(--z-pos)] ring-pos' : 'ring-line-strong hover:ring-pos')}>
                   {st.doneToday ? <CheckCircle2 size={15} /> : null}
                 </button>
                 <span className={cn('min-w-0 flex-1 truncate text-[13.5px]', !scheduled && 'text-faint')}>{h.name}</span>

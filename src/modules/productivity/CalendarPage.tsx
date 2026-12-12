@@ -14,7 +14,7 @@ import { toast } from '@/components/ui/overlay';
 import { eventFields, taskFields } from '@/modules/schemas';
 
 type Item = { key: string; date: string; title: string; time?: string; kind: 'event' | 'task' | 'bill' | 'milestone' | 'shift'; id?: string; color: string };
-const KIND_COLOR: Record<Item['kind'], string> = { event: 'var(--z-accent)', task: 'var(--z-info)', bill: 'var(--z-warn)', milestone: 'var(--z-pos)', shift: '#f472b6' };
+const KIND_COLOR: Record<Item['kind'], string> = { event: 'var(--z-accent)', task: 'var(--z-info)', bill: 'var(--z-warn)', milestone: 'var(--z-pos)', shift: 'var(--z-accent-2)' };
 
 function useCalendarItems(from: string, to: string): Map<string, Item[]> {
   const events = useCollection<CalendarEvent>('events');

@@ -2,7 +2,7 @@
 
 Single source of truth for where ZONA stands. Update this file at the end of every work session.
 
-Last updated: 2026-12-11 (v0.1.0, first autonomous build session).
+Last updated: 2026-12-12 (visual redesign: futuristic dark theme with light-pink accents).
 
 ## 1. Status in one paragraph
 
@@ -51,7 +51,15 @@ The full application (front end, Worker API, D1 schema, sync engine, all modules
 | Web Push notifications | Not built | |
 | End-to-end encryption of synced data | Not built | Data is protected by TLS + auth, not E2E encrypted. See SECURITY.md |
 
-## 4. Verification results (actually run, 2026-12-11)
+## 4. Verification results
+
+Visual redesign, 2026-12-12 (commit on `main` after d75a2a5): `npm run check` passes (typecheck, lint 0 problems,
+8 files / 105 Vitest tests, build). Playwright: 17/17 passed (static-desktop 9, static-iphone 5, cloud 3),
+including axe-core WCAG 2.2 A/AA on all 20 pages in dark and light, desktop and iPhone emulation (0 violations),
+plus the 6-viewport screenshot run. Not done: physical iPhone check, Lighthouse re-run, live-site visual check
+(the build container cannot reach workers.dev).
+
+### Earlier results (2026-12-11)
 
 | Check | Result |
 |---|---|
@@ -83,6 +91,9 @@ Not measured: Lighthouse on the signed-in dashboard, INP on real interaction, pr
 - Single-owner design: no multi-user support, by intent.
 - IndexedDB on device is not encrypted at rest (relies on OS device encryption).
 - Cloud E2E tests (two browser contexts + local Worker) are slightly flaky: 2 failures in 42 repeated runs on 2026-12-11 (cause not captured; rerun passed). Investigate with `npx playwright test --project=cloud --repeat-each 5`.
+- Visual effects budget: an animated, masked full-screen grid made the app slow enough in headless Chromium to
+  flake the reload-persistence E2E (3/6). The grid is now static; only transform/opacity animations remain.
+  Keep new ambient effects compositor-only and re-run `--repeat-each 6` on static.spec.ts after adding any.
 - Repo keeps only 1440×900 and 390×844 screenshots; others regenerate with `npx playwright test --project=screenshots`.
 
 ## 7. Next recommended work (priority order)

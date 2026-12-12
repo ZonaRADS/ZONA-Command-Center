@@ -3,6 +3,8 @@ import { getPrefs, usePrefs, useSettings } from '@/data/settings';
 import { useBoot, boot } from './session';
 import { LaunchScreen } from './LaunchScreen';
 import { Welcome } from './Welcome';
+import { Backdrop } from './Backdrop';
+import { installPointerSpotlight } from './effects';
 
 // The app shell is fetched in parallel with boot for returning users (see loadShell), and never
 // blocks the first-run welcome screen.
@@ -30,7 +32,7 @@ function useAppearance() {
       } catch {
         /* storage unavailable */
       }
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0d12' : '#f3f4f7');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#06050a' : '#faf5f9');
     };
     apply();
     mq.addEventListener('change', apply);
@@ -46,6 +48,7 @@ export function App() {
   const state = useBoot();
   const settings = useSettings();
   useAppearance();
+  useEffect(() => installPointerSpotlight(), []);
 
   useEffect(() => {
     void boot();
@@ -54,13 +57,12 @@ export function App() {
     return () => window.removeEventListener('zona:auth-required', onAuth);
   }, []);
 
-  if (state.phase === 'loading') return <LaunchScreen />;
   const screen =
-    state.phase === 'welcome' ? <Welcome /> : state.phase === 'auth' ? <AuthScreen setupRequired={state.setupRequired} message={state.message} /> : state.mode === 'real' && !settings.onboarded ? <Onboarding /> : null;
-  if (screen) return <Suspense fallback={<LaunchScreen />}>{screen}</Suspense>;
+    state.phase === 'loading' ? null : state.phase === 'welcome' ? <Welcome /> : state.phase === 'auth' ? <AuthScreen setupRequired={state.setupRequired} message={state.message} /> : state.mode === 'real' && !settings.onboarded ? <Onboarding /> : null;
   return (
-    <Suspense fallback={<LaunchScreen />}>
-      <Shell />
-    </Suspense>
+    <>
+      <Backdrop />
+      {state.phase === 'loading' ? <LaunchScreen /> : <Suspense fallback={<LaunchScreen />}>{screen ?? <Shell />}</Suspense>}
+    </>
   );
 }

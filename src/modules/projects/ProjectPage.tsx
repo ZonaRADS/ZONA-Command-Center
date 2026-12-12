@@ -45,7 +45,7 @@ export default function ProjectPage({ params }: { params: Record<string, string>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="h-6 w-1.5 rounded-full" style={{ background: p.color || 'var(--z-accent)' }} />
-            <h1 className="text-[24px] font-semibold tracking-[-0.025em]">{p.name}</h1>
+            <h1 className="text-gradient text-[26px] font-bold">{p.name}</h1>
             <Badge tone={p.status === 'active' ? 'accent' : p.status === 'shipped' ? 'pos' : 'neutral'}>{PROJECT_STATUS[p.status]}</Badge>
             {HEALTH_BADGE[h.state].label ? <Badge tone={HEALTH_BADGE[h.state].tone} dot>{HEALTH_BADGE[h.state].label}</Badge> : null}
           </div>

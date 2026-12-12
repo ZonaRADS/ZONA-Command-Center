@@ -72,6 +72,7 @@ export function Dialog({
     >
       {open ? (
         <>
+          <span className="glow-line pointer-events-none absolute inset-x-10 top-0 z-10 h-px" aria-hidden />
           <div
             className="flex shrink-0 touch-none justify-center pb-1 pt-2.5 sm:hidden"
             onTouchStart={(e) => (start.current = e.touches[0]?.clientY ?? null)}
@@ -213,7 +214,8 @@ export function ToastHost() {
       {items.map((t) => {
         const Icon = icons[t.tone];
         return (
-          <div key={t.id} className="pop pointer-events-auto flex w-full max-w-[380px] animate-rise items-start gap-3 px-3.5 py-3">
+          <div key={t.id} className="pop pointer-events-auto relative flex w-full max-w-[380px] animate-pop items-start gap-3 overflow-hidden px-3.5 py-3">
+            <span className="glow-line pointer-events-none absolute inset-x-6 top-0 h-px" aria-hidden />
             <Icon size={17} className={cn('mt-px shrink-0', colors[t.tone])} aria-hidden />
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-medium text-fg">{t.title}</div>
@@ -317,10 +319,10 @@ export function Menu({
                 }}
                 className={cn(
                   'flex h-8 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-[13px] outline-none transition-colors disabled:opacity-40',
-                  it.danger ? 'text-neg hover:bg-neg-soft focus:bg-neg-soft' : 'text-fg hover:bg-hover focus:bg-hover',
+                  it.danger ? 'text-neg hover:bg-neg-soft focus:bg-neg-soft' : 'group/mi text-fg hover:bg-accent-soft focus:bg-accent-soft',
                 )}
               >
-                {it.icon ? <it.icon size={15} className={it.danger ? '' : 'text-muted'} aria-hidden /> : null}
+                {it.icon ? <it.icon size={15} className={it.danger ? '' : 'text-muted transition-colors group-hover/mi:text-accent group-focus/mi:text-accent'} aria-hidden /> : null}
                 <span className="flex-1 truncate">{it.label}</span>
                 {it.hint ? <span className="text-[11px] text-faint">{it.hint}</span> : null}
               </button>
@@ -363,6 +365,7 @@ export function Drawer({ open, onClose, title, children, actions }: { open: bool
     >
       {open ? (
         <>
+          <span className="glow-line pointer-events-none absolute inset-x-10 top-0 z-10 h-px" aria-hidden />
           <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
             <h2 className="flex-1 text-[15px] font-semibold">{title}</h2>
             {actions}
